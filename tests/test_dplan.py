@@ -98,3 +98,16 @@ def test_llm_budget_blocks_when_over_cap(monkeypatch, tmp_path):
     import pytest
     with pytest.raises(llm.BudgetExceeded):
         llm.call("t", "haiku", "s", "u")
+
+
+def test_env_file_loader(tmp_path, monkeypatch):
+    import os
+    from agent import _load_env
+    f = tmp_path / ".env"
+    f.write_text("# 註解\nAICUP_TEST_A=abc\nAICUP_TEST_B=\"q v\"\nAICUP_TEST_EMPTY=\nAICUP_TEST_KEEP=new\n", encoding="utf-8")
+    monkeypatch.setenv("AICUP_TEST_KEEP", "old")
+    monkeypatch.delenv("AICUP_TEST_A", raising=False)
+    _load_env(f)
+    assert os.environ["AICUP_TEST_A"] == "abc" and os.environ["AICUP_TEST_B"] == "q v"
+    assert os.environ["AICUP_TEST_KEEP"] == "old" and "AICUP_TEST_EMPTY" not in os.environ
+    monkeypatch.delenv("AICUP_TEST_A"); monkeypatch.delenv("AICUP_TEST_B")

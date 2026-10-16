@@ -22,12 +22,10 @@ AI CUP 2026 玉山人工智慧公開挑戰賽「Agent 基金經理人」參賽�
    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
    .\.venv\Scripts\python.exe -m pytest -q tests
    ```
-4. 設定手機推播頻道(和原本同一個;值在原電腦的使用者環境變數 `NTFY_TOPIC`,或手機 ntfy App 訂閱的頻道名稱):
-   ```powershell
-   setx NTFY_TOPIC 你的頻道名稱
-   ```
-   選用:`setx ANTHROPIC_API_KEY 你的金鑰`(新聞過濾與 LLM 改寫推論;沒有也能正常繳交)。
-5. 重建所有排程(設好 `NTFY_TOPIC` 後**重開 PowerShell** 再執行):
+4. 設定金鑰與推播頻道:把 `.env.example` 複製成 `.env`,用記事本打開,填入
+   `ANTHROPIC_API_KEY=`(Claude 金鑰;沒有也能正常繳交)和 `NTFY_TOPIC=`(手機 ntfy App 訂閱的頻道名稱)。
+   `.env` 不會被推上 GitHub,所以換電腦時要重新填。
+5. 重建所有排程:
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts\setup_tasks.ps1
    ```
@@ -53,7 +51,7 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-LLM 報告是選用的。要用的話,Claude API 金鑰放環境變數 `ANTHROPIC_API_KEY`(不要寫進任何檔案),並在 Claude Console 設好每月花費上限。
+LLM 是選用的。要用的話,把 Claude API 金鑰填在專案根目錄的 `.env`(`ANTHROPIC_API_KEY=...`,不會被推上 GitHub),並在 Claude Console 設好每月花費上限。
 
 ## 使用
 

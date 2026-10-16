@@ -58,7 +58,7 @@ def estimate(model, in_tokens, out_tokens):
 def call(purpose, model, system, user, effort="low", max_tokens=16000):
     """呼叫 Claude,回傳 (文字, 用量 dict)。超過上限、沒金鑰、拒答都丟例外,呼叫端要接住並改用備案。"""
     if not available():
-        raise BudgetExceeded("沒有設定 ANTHROPIC_API_KEY")
+        raise BudgetExceeded("沒有設定 ANTHROPIC_API_KEY(填在專案根目錄的 .env)")
     led = _load()
     total, today = spent(led), spent(led, date.today())
     # 預估這次最多花多少(輸入用字數粗估、輸出抓上限的 1/4),加上去會超過就不呼叫
