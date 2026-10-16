@@ -73,6 +73,7 @@ LLM 是選用的。要用的話,把 Claude API 金鑰填在專案根目錄的 `.
 .\.venv\Scripts\python.exe -m agent.prospectus        # 產生官方格式的 ETF 投資策略說明文件(docx + PDF)
 .\.venv\Scripts\python.exe -m agent.llm               # 看 LLM 用量與剩餘預算(--ping 測試金鑰)
 .\.venv\Scripts\python.exe -m agent.weekly            # 補寫週報
+.\.venv\Scripts\python.exe -m agent.dashboard         # 重新產生儀表板
 .\.venv\Scripts\python.exe -m pytest -q tests         # 測試
 ```
 
@@ -101,6 +102,7 @@ LLM 是選用的。要用的話,把 Claude API 金鑰填在專案根目錄的 `.
 | `agent/llm.py` | 所有 LLM 呼叫的記帳與花費上限(`python -m agent.llm` 看用量) |
 | `agent/review.py` | 送出前自我審查 |
 | `agent/weekly.py` | 每週報告 → `docs/weekly/` |
+| `agent/dashboard.py` | 儀表板 → `out/dashboard.html`(電腦)、`DASHBOARD.md`(手機用 GitHub App 看) |
 | `agent/altdata.py` | 月營收、法人買賣超下載 |
 | `agent/altscores.py` | 營收類、籌碼類選股分數 |
 | `agent/search.py` | 策略搜尋 → `docs/STRATEGY_SEARCH.md` |

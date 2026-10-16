@@ -233,7 +233,7 @@ def target(F, d, state, p=DEFAULT, exclude=None):
             elif p.trail_ma and px < F.ma.at[d, s]:
                 why[s] = f"跌破 {p.trail_ma} 日線"
             elif rank.get(s, 999) > p.sat_keep_rank:
-                why[s] = f"動能排名掉到 {rank.get(s, '—')}"
+                why[s] = f"選股分數排名掉到 {rank.get(s, '—')}"
             else:
                 sat[s] = info
         # 2) 修正期:逢低名額
@@ -258,7 +258,7 @@ def target(F, d, state, p=DEFAULT, exclude=None):
                 break
             if s not in sat and not crowded(s):
                 sat[s] = {"entry": float(c[s]), "day": i, "kind": "mom"}
-                why[s] = f"新進:動能第 {rank[s]} 名"
+                why[s] = f"新進:選股分數第 {rank[s]} 名"
         # 4) 大跌時合格的動能股可能不夠(都跌破 50 日線):空的名額不留現金(現金上限 25%),
         #    先放市值大的股票,等下次調整再換成動能股
         if len(sat) < p.n_sat:
@@ -267,7 +267,7 @@ def target(F, d, state, p=DEFAULT, exclude=None):
                     break
                 if s not in sat and s not in core and s not in exclude and c.get(s, 0) > 0:
                     sat[s] = {"entry": float(c[s]), "day": i, "kind": "mom"}
-                    why[s] = "新進:動能股不足,暫放大型股"
+                    why[s] = "新進:合格股不足,暫放大型股"
     w = dict(core)
     for s in sat:
         w[s] = w.get(s, 0) + sat_total / len(sat)

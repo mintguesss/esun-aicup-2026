@@ -474,7 +474,9 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
                "holdings_after": sum(1 for v in lots.values() if v > 0), "cash_after": cash_ratio,
                "flow": flow, "bear": bear, "rebalance": rebalance, "flagged": flagged, "changes": changes,
                "missing_px": missing_px, "new_state": new_state, "lots": lots, "close": close,
-               "review": issues, "llm_usd": round(sum(u["usd"] for u in calls), 5)}
+               "review": issues, "llm_usd": round(sum(u["usd"] for u in calls), 5),
+               "headlines": {s: h[:5] for s, h in heads.items() if lots.get(s)},
+               "n_mops": n_mops, "team_id": dp["team_id"], "datapack_as_of": dp.get("as_of_date")}
     return plan_doc, summary
 
 
@@ -681,6 +683,13 @@ def main(argv=None):
         print(f"[審查 {i.get('severity', '?')}] {i.get('where', '')}:{i['problem']}")
     if sm.get("llm_usd"):
         print(f"今天 LLM 花費 ${sm['llm_usd']}")
+    # 當天摘要(儀表板用)+ 更新儀表板
+    keep = ("trade_date", "as_of", "nav", "orders", "holdings_after", "cash_after", "flow", "bear", "rebalance",
+            "flagged", "changes", "review", "llm_usd", "headlines", "n_mops", "team_id", "datapack_as_of", "lots", "close")
+    run = {k: sm[k] for k in keep if k in sm}
+    run.update({"file": f.name, "generated_at": now(), "sat": sm["new_state"]["sat"],
+                "active_share_min": list(sm.get("active_share_min") or [])})
+    (out / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     if "--commit" in args:
         if state.get("history") and state["history"][-1]["trade_date"] == dp["trade_date"]:
             state["history"].pop()
@@ -689,6 +698,11 @@ def main(argv=None):
                                                 "orders": sm["orders"], "file": f.name})
         STATE.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"已寫回 {STATE}")
+    try:
+        from . import dashboard
+        dashboard.build()
+    except Exception as e:
+        print(f"[warn] 儀表板更新失敗(不影響繳交):{type(e).__name__}: {e}")
     return f, sm
 
 

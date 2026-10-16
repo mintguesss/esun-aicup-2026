@@ -87,7 +87,7 @@ def backup(note):
             except urllib.error.HTTPError as e:
                 if e.code != 404:                       # 404 = 私人(未登入看不到),正常
                     raise
-        git("add", "data", "out", "inbox", "archive")
+        git("add", "data", "out", "inbox", "archive", "DASHBOARD.md")
         if git("diff", "--cached", "--quiet").returncode == 0:
             return True
         git("commit", "-m", f"daily: {note}")
