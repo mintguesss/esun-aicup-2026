@@ -241,7 +241,7 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
     w[rules.CASH] = float(acct["cash"]) / nav
     # 新聞風險
     heads, detail, flagged, nusage = {}, {}, {}, None
-    watch = set(state.get("sat", {})) | set(F.score.loc[d].dropna().nlargest(30).index) | set(hold_sym)
+    watch = set(state.get("sat", {})) | set(S.pick_score(F, p).loc[d].dropna().nlargest(30).index) | set(hold_sym)
     if fetch_news:
         try:
             items = news.fetch()
@@ -278,13 +278,15 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
     s_tpex = src("tpex", TPEX_DAY.format(d.strftime("%Y/%m/%d").replace("/", "%2F")), ts(d),
                  f"TPEx 盤後資訊:上櫃個股日收盤行情({d.date()})", fetched_at=fetched)
     s_yf = src("vendor", "https://finance.yahoo.com/quote/0050.TW/history",
-               ts(d), f"Yahoo Finance 日K(已還原權息,150 檔 + 0050),計算動能分數、均線與市場環境", fetched_at=fetched)
+               ts(d), f"Yahoo Finance 日K(已還原權息,150 檔 + 0050),計算股價報酬、均線與市場環境", fetched_at=fetched)
     s_dp = src("other", "https://esun-ai-challenge.tw", dp["generated_at"],
                dp.get("_note") or f"玉山 AI 競技場資料包(前日結算持股與淨值,as_of {dp.get('as_of_date')})")
     s_news = src("media", NEWS_URL, fetched, "鉅亨網台股新聞(近 3 日標題與內文,依標註股票代號篩選)",
                  fetched_at=fetched) if heads else None
     s_mops = src("mops", news.MOPS_TW, fetched, "公開資訊觀測站每日重大訊息(上市 t187ap04_L、上櫃 mopsfin_t187ap04_O)",
                  fetched_at=fetched) if n_mops else None
+    s_rev = src("mops", "https://mopsov.twse.com.tw/mops/web/t21sc04_ifrs", fetched,
+                "公開資訊觀測站 每月營業收入彙總表(上市/上櫃;M 月營收於 M+1 月 11 日起使用)", fetched_at=fetched)
     px_src = lambda s: s_tpex if s.endswith(".TWO") else s_twse
     # ---------------- L1 observations
     def ob(refs, statement, values, topic=None):
@@ -310,7 +312,7 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
                 {"nav_tradable": nav, "cash": float(acct["cash"]), "cash_ratio_pct": w[rules.CASH] * 100,
                  "holdings_count": len(hold_sym)}, "account")
     # 動能排名只在「可以買的股票」裡排(排除金融股與新聞利空股),和選股時的排名一致
-    sc = F.score.loc[d].dropna()
+    sc = S.pick_score(F, p).loc[d].dropna()
     sc = sc[[s for s in sc.index if F.industry.get(s) not in p.exclude_ind and s not in flagged]]
     rank = sc.rank(ascending=False, method="first")
     C = F.C.loc[:d]
@@ -334,15 +336,23 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
         if r126 == r126:
             vals["ret126_pct"], vals["vs_high252_pct"] = r126 * 100, (c.iloc[-1] / hi - 1) * 100
             txt += f",半年報酬 {r126:+.1%},距 52 週高點 {c.iloc[-1] / hi - 1:+.1%}"
+        ry, ra = F.scores.get("_rev_yoy3"), F.scores.get("_rev_accel")
+        if ry is not None and pd.notna(ry.at[d, s]):
+            vals["rev_yoy3_pct"] = ry.at[d, s] * 100
+            txt += f";近 3 個月營收年增 {ry.at[d, s]:+.1%}"
+            if pd.notna(ra.at[d, s]):
+                vals["rev_accel_pt"] = ra.at[d, s] * 100
+                txt += f"(較 3 個月前{'加速' if ra.at[d, s] > 0 else '放緩'} {abs(ra.at[d, s]) * 100:.1f} 個百分點)"
         if s in rank:
             vals["momentum_rank"], vals["eligible_count"] = rank[s], len(sc)
-            txt += f";動能分數排名 {int(rank[s])}/{len(sc)}(可投資的非金融股)"
+            txt += f";選股分數({S.describe(p)})排名 {int(rank[s])}/{len(sc)}(可投資的非金融股)"
         else:
-            txt += ";不在動能排名內(跌破 50 日線、資料不足一年或屬金融股)"
+            txt += ";不在選股排名內(跌破 50 日線、資料不足一年或屬金融股)"
         if s in hold_sym:
             vals["shares_held"], vals["weight_pct"] = hold_sym[s], w[s] * 100
             txt += f";持有 {hold_sym[s]:,} 股(權重 {w[s]:.2%})"
-        stock_obs[s] = ob([px_src(s), s_yf] + ([s_dp] if s in hold_sym else []), txt, vals, "stock")
+        stock_obs[s] = ob([px_src(s), s_yf] + ([s_rev] if "rev_yoy3_pct" in vals else []) + ([s_dp] if s in hold_sym else []),
+                          txt, vals, "stock")
         return stock_obs[s]
     # ---------------- L3 決策(先決定每檔要做什麼,再補推論)
     bear = info["bear"]
@@ -376,14 +386,14 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
             logic = (f"新聞風險檢查判定 {name.get(s, s)} 有重大利空({flagged[s]}),依本 ETF 規則「新聞出現重大利空的股票"
                      f"不買、已持有的出場」→ {'出清' if action == 'SELL_ALL' else '不新買進'}")
         elif r == "sat" and action == "BUY":
-            logic = (f"{name.get(s, s)} 動能分數排名第 {int(rank.get(s, 0))} 名(半年報酬與距 52 週高點的綜合排名),"
-                     f"收盤在 50 日均線之上,屬非金融股,符合本 ETF「持有動能分數前 {p.n_sat} 名」的進場條件 → 新建倉約 {nw:.1%}")
+            logic = (f"{name.get(s, s)} 選股分數排名第 {int(rank.get(s, 0))} 名({S.describe(p)}的綜合排名),"
+                     f"收盤在 50 日均線之上,屬非金融股,符合本 ETF「持有選股分數前 {p.n_sat} 名」的進場條件 → 新建倉約 {nw:.1%}")
         elif r == "sat":
-            logic = (f"{name.get(s, s)} 動能排名第 {int(rank.get(s, 0)) if s in rank else '—'} 名,仍在前 {p.sat_keep_rank} 名內、"
+            logic = (f"{name.get(s, s)} 選股分數排名第 {int(rank.get(s, 0)) if s in rank else '—'} 名,仍在前 {p.sat_keep_rank} 名內、"
                      f"收盤高於 {p.trail_ma} 日均線、未觸及 {-p.stop:.0%} 停損,符合續抱條件"
                      + (f";{why}" if why else "") + (f" → 調整至約 {nw:.1%}" if action else " → 維持部位"))
         elif r == "fill":
-            rk = f"動能分數排名第 {int(rank[s])} 名" if s in rank else "動能合格股不足時的大型股"
+            rk = f"選股分數排名第 {int(rank[s])} 名" if s in rank else "合格股不足時的大型股"
             logic = (f"{name.get(s, s)} {rk}(在主力前 {p.n_sat} 名之後),依本 ETF 規則以小部位補足持股至 20 檔"
                      f"(比賽下限),不承擔主要報酬來源" + (f" → 調整至約 {nw:.2%}" if action else " → 維持部位"))
         else:
@@ -632,6 +642,11 @@ def main(argv=None):
     state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {"sat": {}, "history": []}
     if "--no-fetch" not in args:
         P.main()
+        try:
+            from . import altdata
+            altdata.revenue()                     # 月營收(最近兩個月每次重抓)
+        except Exception as e:
+            print(f"[warn] 月營收更新失敗,用上次的資料:{e}")
     prices, uni = P.load(), universe.load()
     doc, sm = build(dp, prices, uni, S.AGGRESSIVE, state, model, fetch_news="--no-news" not in args)
     errs, _ = check(doc, dp)

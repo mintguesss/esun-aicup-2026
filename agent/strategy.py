@@ -55,7 +55,8 @@ STABLE = Params()                 # 穩健版:贏大盤一點,回檔小
 # 比賽版:一萬多隊取前 6 名要的是右尾。不配核心、不買金融股,動能前 13 檔各約 7.2%,修正期降到 77%
 # (docs/TOURNAMENT.md 的 H1 改成 13 檔;13~17 檔都比 11 檔好,見 docs/ROBUSTNESS.md)
 AGGRESSIVE = Params(tsmc_w=0.0, n_core=0, core_w=0.0, n_sat=13, sat_w=0.935, sat_keep_rank=15,
-                    regime=True, sat_w_bear=0.77, fill_w=0.003, exclude_ind=("17",))
+                    regime=True, sat_w_bear=0.77, fill_w=0.003, exclude_ind=("17",),
+                    score="r60+rev_accel")   # 10/17 策略搜尋:近 3 個月報酬 + 月營收年增加速(docs/STRATEGY_SEARCH.md)
 DEFAULT = STABLE
 
 
@@ -74,6 +75,7 @@ class Features:
     mret: pd.Series               # 0050 單日報酬
     industry: dict
     names: dict = field(default_factory=dict)
+    scores: dict = field(default_factory=dict)   # 其他選股分數(研究用,名稱 → 日期×股票,越高越好)
 
 
 def build(prices, uni, trail_ma=50):
@@ -99,6 +101,20 @@ def build(prices, uni, trail_ma=50):
     ok = C.notna() & (C.notna().rolling(252).sum() >= 250) & (C > ma50)
     score = ((r126.rank(axis=1, pct=True) + near.rank(axis=1, pct=True)) / 2).where(ok)
     score_ret = r126.rank(axis=1, pct=True).where(ok)
+    rk = lambda x: x.rank(axis=1, pct=True)
+    r20, r60 = C / C.shift(20) - 1, C / C.shift(60) - 1
+    vol60 = C.pct_change().rolling(60).std()
+    brk = ((C >= H.rolling(252, min_periods=200).max() * 0.999) & (V / V.shift(1).rolling(20).mean() >= 1.5))
+    brk10 = brk.rolling(10, min_periods=1).max().fillna(0)
+    scores = {"mix": score, "ret": score_ret,
+              "r20": rk(r20).where(ok), "r60": rk(r60).where(ok),
+              "short_mix": ((rk(r20) + rk(r60) + rk(near)) / 3).where(ok),
+              "volmom": rk(r126 / vol60).where(ok),
+              "breakout": (score + 0.5 * brk10).where(ok),
+              "r60_brk": (rk(r60) + 0.5 * brk10).where(ok),
+              "short_mix_brk": ((rk(r20) + rk(r60) + rk(near)) / 3 + 0.5 * brk10).where(ok),
+              "r60_near": ((rk(r60) + rk(near)) / 2).where(ok),
+              "_brk10": brk10, "_r60": rk(r60), "_r20": rk(r20), "_near": rk(near)}   # _ 開頭:組合用的原料,不直接當分數
     ma = C.rolling(trail_ma).mean() if trail_ma else None
     # 逢低(沿用 stock-watch 研究的「跌深 + 沒爆量」):≥2 條件 + 比大盤多跌 4% + 距 20 日高點跌 15% + 量 < 2 倍
     idx = prices["0050.TW"]["Close"].reindex(cal)
@@ -113,16 +129,36 @@ def build(prices, uni, trail_ma=50):
     correction = (idx < idx.rolling(200).mean()) | (idx / idx.rolling(60).max() - 1 <= -0.10)
     L = get("Low").ffill(limit=5)
     vwap = ((O + H + L + C) / 4).where(~gap, C)
-    return Features(C=C, O=O, vwap=vwap, cap=cap, score=score, score_ret=score_ret, ma=ma, dip=dip.fillna(False), dip_prio=-dd20,
+    F = Features(C=C, O=O, vwap=vwap, cap=cap, score=score, score_ret=score_ret, scores=scores, ma=ma, dip=dip.fillna(False), dip_prio=-dd20,
                     correction=correction.fillna(False), mret=iret.fillna(0.0),
                     industry={r["symbol"]: r.get("industry") for r in uni}, names={r["symbol"]: r["name"] for r in uni})
+    # 有月營收資料(cache/revenue.pkl)就加上營收類分數
+    try:
+        from . import altscores
+        altscores.revenue_scores(F)
+    except FileNotFoundError:
+        pass
+    return F
+
+
+SCORE_DESC = {"mix": "半年報酬與距 52 週高點", "ret": "半年報酬", "r60": "近 3 個月股價報酬",
+              "r60+rev_accel": "近 3 個月股價報酬與月營收年增加速", "r60+near+rev_accel": "近 3 個月股價報酬、距 52 週高點與月營收年增加速"}
+
+
+def describe(p):
+    """選股分數的中文描述(D-Plan、說明書、報告共用)。"""
+    return SCORE_DESC.get(p.score, p.score)
+
+
+def pick_score(F, p):
+    return F.scores.get(p.score) if F.scores.get(p.score) is not None else (F.score_ret if p.score == "ret" else F.score)
 
 
 def fill_order(F, d, p):
     """補足 20 檔時依序挑的股票:先照動能分數(主力前 n_sat 名之後的第 14、15… 名),
     動能合格的不夠才用市值大的;都排除不買的產業。
     這樣 20 檔全部符合「動能」理念(公開說明書的宣告),不會出現跌破 50 日線的大型股。"""
-    sc = (F.score_ret if p.score == "ret" else F.score).loc[d].dropna().sort_values(ascending=False)
+    sc = pick_score(F, p).loc[d].dropna().sort_values(ascending=False)
     mom = [s for s in sc.index if F.industry.get(s) not in p.exclude_ind]
     rest = [s for s in F.cap.loc[d].dropna().sort_values(ascending=False).index
             if F.industry.get(s) not in p.exclude_ind and s not in set(mom)]
@@ -170,7 +206,7 @@ def target(F, d, state, p=DEFAULT, exclude=None):
         if ind and ind in p.exclude_ind:
             exclude.setdefault(s, f"不買產業別 {ind}")
     if p.satellite:
-        sc = (F.score_ret if p.score == "ret" else F.score).loc[d].drop(list(core) + list(exclude), errors="ignore").dropna().sort_values(ascending=False)
+        sc = pick_score(F, p).loc[d].drop(list(core) + list(exclude), errors="ignore").dropna().sort_values(ascending=False)
         rank = {s: k + 1 for k, s in enumerate(sc.index)}
         c = F.C.loc[d]
         # 1) 已持有的:檢查出場條件

@@ -88,7 +88,7 @@ def main(argv=None):
     px = F.C.loc[d]
     nav = st["cash"] + sum(n * float(px[s]) for s, n in st["shares"].items())
     # 新聞風險:目前衛星持股 + 動能前 30 名候選
-    watch = set(st["sat"]) | set(F.score.loc[d].dropna().nlargest(30).index)
+    watch = set(st["sat"]) | set(S.pick_score(F, p).loc[d].dropna().nlargest(30).index)
     try:
         heads = news.by_stock(news.fetch(), watch)
     except Exception as e:

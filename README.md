@@ -30,6 +30,7 @@ AI CUP 2026 玉山人工智慧公開挑戰賽「Agent 基金經理人」參賽�
    powershell -ExecutionPolicy Bypass -File scripts\setup_tasks.ps1
    ```
 6. 下載價格資料:`.\.venv\Scripts\python.exe -m agent.prices`
+7. 下載月營收(選股要用):`.\.venv\Scripts\python.exe -m agent.altdata revenue`(約 4 分鐘)
 
 比賽中臨時換電腦:隊伍編號已在 `data/team.json`;持股以平台的資料包為準,所以只要照「每日操作」下載資料包、
 雙擊 `scripts\dplan.bat` 就能接續。`data/state.json`(衛星股進場價,停損用)在 repo 裡,記得每天 commit / push
@@ -100,6 +101,9 @@ LLM 是選用的。要用的話,把 Claude API 金鑰填在專案根目錄的 `.
 | `agent/llm.py` | 所有 LLM 呼叫的記帳與花費上限(`python -m agent.llm` 看用量) |
 | `agent/review.py` | 送出前自我審查 |
 | `agent/weekly.py` | 每週報告 → `docs/weekly/` |
+| `agent/altdata.py` | 月營收、法人買賣超下載 |
+| `agent/altscores.py` | 營收類、籌碼類選股分數 |
+| `agent/search.py` | 策略搜尋 → `docs/STRATEGY_SEARCH.md` |
 | `scripts/dplan.bat` | 雙擊產生 D-Plan |
 | `official/` | 官方規則、格式、範例(12 個檔) |
 | `docs/每日操作.md` | 比賽期間每天的操作步驟 |

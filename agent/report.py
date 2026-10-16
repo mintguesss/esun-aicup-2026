@@ -13,6 +13,7 @@ import time
 
 import pandas as pd
 
+from . import strategy as S
 from .lib.names import code
 from .paths import ROOT
 from .rules import CASH, TSMC, active_share
@@ -36,7 +37,7 @@ SYSTEM = """你是「Agent 基金經理人」比賽的報告撰寫員。投資�
 
 def strategy_text(p):
     core = (f"核心:台積電 {p.tsmc_w:.0%} + 市值前 {p.n_core} 大依市值;" if p.n_core or p.tsmc_w else "不配置核心;")
-    return (core + f"衛星:動能分數(半年報酬 + 距 52 週高點)前 {p.n_sat} 名,合計 {p.sat_w:.0%} 等權重,"
+    return (core + f"衛星:選股分數({S.describe(p)})前 {p.n_sat} 名,合計 {p.sat_w:.0%} 等權重,"
             f"其後名次各以約 {p.fill_w:.1%} 小部位補足至 20 檔;"
             f"跌破 {p.trail_ma} 日線、排名掉出前 {p.sat_keep_rank} 或從進場價跌 {-p.stop:.0%} 出場;"
             + (f"修正期衛星降到 {p.sat_w_bear:.0%},其餘轉現金;" if p.regime else "")
@@ -47,7 +48,7 @@ def facts(F, d, tgt, info, bench, od, nav, prices, p):
     i = F.C.index.get_loc(d)
     c = F.C.iloc[: i + 1]
     idx = prices["0050.TW"]["Close"].reindex(F.C.index).ffill().iloc[: i + 1]
-    sc = F.score.loc[d].dropna().rank(ascending=False)
+    sc = S.pick_score(F, p).loc[d].dropna().rank(ascending=False)
     core_names = set(F.cap.loc[d].dropna().drop(TSMC, errors="ignore").nlargest(p.n_core).index)
     if p.tsmc_w:
         core_names.add(TSMC)
