@@ -7,10 +7,13 @@
 休市日(今天沒有新的 K 棒)自動跳過。紀錄在 logs/daily_<日期>.log。
 """
 import io
+import json
 import os
+import re
 import sys
 import time
 import traceback
+import urllib.error
 import urllib.request
 from contextlib import redirect_stdout
 from datetime import date, datetime
@@ -68,8 +71,22 @@ def backup(note):
         return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
                               errors="replace", timeout=120)
     try:
-        if git("remote", "get-url", "origin").returncode != 0:
+        url = git("remote", "get-url", "origin")
+        if url.returncode != 0:
             return False
+        # 防呆:repo 若是公開的就不推(比賽禁止分享程式碼)。未登入查得到 = 公開
+        m = re.search(r"github\.com[/:]([^/]+)/([^/.]+)", url.stdout)
+        if m:
+            try:
+                with urllib.request.urlopen(f"https://api.github.com/repos/{m[1]}/{m[2]}", timeout=20) as r:
+                    if not json.loads(r.read()).get("private", False):
+                        print("[warn] GitHub repo 是公開的,不推送;請到 repo Settings 改成 Private")
+                        push("GitHub repo 目前是公開的,自動備份已暫停。請到 repo 的 Settings → Danger Zone 改成 Private。",
+                             "AI CUP 備份暫停")
+                        return False
+            except urllib.error.HTTPError as e:
+                if e.code != 404:                       # 404 = 私人(未登入看不到),正常
+                    raise
         git("add", "data", "out", "inbox", "archive")
         if git("diff", "--cached", "--quiet").returncode == 0:
             return True
