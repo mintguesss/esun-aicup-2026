@@ -177,9 +177,12 @@ def target_lots(tgt, close, nav, prefer=None, cash_min=0.005):
 
 def weight_for(lots, close, nav):
     """讓官方公式 floor(w×nav/close/1000) 剛好等於 lots 的 target_weight。"""
-    w = round((lots + 0.5) * 1000 * close / nav, 6)
-    assert math.floor(w * nav / close / 1000) == lots, (lots, close, nav, w)
-    return w
+    # 只多加 0.01 張(之前加半張,1 張就佔 0.5% 的貴股票會讓 target_weight 和實際權重差很多,抽檢會覺得不一致)
+    for extra in (0.01, 0.05, 0.2, 0.5):
+        w = round((lots + extra) * 1000 * close / nav, 8)
+        if math.floor(w * nav / close / 1000) == lots:
+            return w
+    raise AssertionError((lots, close, nav))
 
 
 def derive(decisions, holdings, close, nav):
@@ -298,6 +301,10 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
                {"etf0050_close": idx.iloc[-1], "etf0050_chg_pct": i1 * 100,
                 "vs_ma200_pct": (idx.iloc[-1] / ma200 - 1) * 100, "vs_high60_pct": (idx.iloc[-1] / hi60 - 1) * 100,
                 "chg20_pct": (idx.iloc[-1] / idx.iloc[-21] - 1) * 100}, "tw_market")
+    o_sched = ob([s_dp], f"本日為 Agent 執行的第 {n_days + 1} 個交易日;依規則每 5 個交易日完整調整一次,本日"
+                         + ("為完整調整日" if rebalance else "為平常日(只處理停損與單檔超標)")
+                         + (";0050 未觸發修正期條件" if not info["bear"] else ";0050 已觸發修正期條件"),
+                 {"run_day_index": n_days + 1, "is_rebalance_day": int(rebalance), "is_correction": int(info["bear"])}, "schedule")
     o_acct = ob([s_dp], f"前日結算可交易淨值 {nav:,.0f} 元、現金 {float(acct['cash']):,.0f} 元"
                         f"(現金比 {w[rules.CASH]:.2%})、持股 {len(hold_sym)} 檔",
                 {"nav_tradable": nav, "cash": float(acct["cash"]), "cash_ratio_pct": w[rules.CASH] * 100,
@@ -364,7 +371,7 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
         refs = [o, o_mkt] + ([o_news] if o_news and s in flagged else [])
         r = role(s)
         why = changes.get(s, "")
-        nw = new * 1000 * close[s] / nav
+        nw = weight_for(new, close[s], nav) if new else 0.0        # 和 decision 的 target_weight 一致
         if s in flagged:
             logic = (f"新聞風險檢查判定 {name.get(s, s)} 有重大利空({flagged[s]}),依本 ETF 規則「新聞出現重大利空的股票"
                      f"不買、已持有的出場」→ {'出清' if action == 'SELL_ALL' else '不新買進'}")
@@ -376,8 +383,9 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
                      f"收盤高於 {p.trail_ma} 日均線、未觸及 {-p.stop:.0%} 停損,符合續抱條件"
                      + (f";{why}" if why else "") + (f" → 調整至約 {nw:.1%}" if action else " → 維持部位"))
         elif r == "fill":
-            logic = (f"{name.get(s, s)} 為非金融股中市值較大者,依本 ETF 規則以小部位補足持股至 20 檔(比賽下限),"
-                     f"不承擔主要報酬來源" + (f" → 調整至約 {nw:.2%}" if action else " → 維持部位"))
+            rk = f"動能分數排名第 {int(rank[s])} 名" if s in rank else "動能合格股不足時的大型股"
+            logic = (f"{name.get(s, s)} {rk}(在主力前 {p.n_sat} 名之後),依本 ETF 規則以小部位補足持股至 20 檔"
+                     f"(比賽下限),不承擔主要報酬來源" + (f" → 調整至約 {nw:.2%}" if action else " → 維持部位"))
         else:
             logic = (f"{name.get(s, s)} 觸發出場條件:{why or '已不在動能名單與補足名單內'};"
                      f"依本 ETF 規則(跌破 {p.trail_ma} 日線、排名掉出前 {p.sat_keep_rank} 或跌 {-p.stop:.0%} 停損即出場)→ 出清")
@@ -400,8 +408,8 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
         tw = 0.0 if action == "SELL_ALL" else weight_for(new, close[s], nav)
         decs.append({"decision_id": f"D{len(decs) + 1}", "ticker": code(s), "action": action, "target_weight": tw,
                      "inference_refs": [iid],
-                     "risk_check": (f"目標 {new:,} 張、約 {nw:.2%} ≤ 個股上限 10%" if action != "SELL_ALL"
-                                    else "出清後不再持有")[:300]})
+                     "risk_check": (f"依官方公式取整後為 {new:,} 張、實際約 {new * 1000 * close[s] / nav:.2%},"
+                                    f"≤ 個股上限 10%" if action != "SELL_ALL" else "出清後不再持有")[:300]})
     hold_code = {code(s): n for s, n in hold_sym.items()}
     close_code = {code(s): v for s, v in close.items()}
     orders = derive(decs, hold_code, close_code, nav)
@@ -427,7 +435,7 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
         mv_counter = f"0050 前日下跌 {i1:.2%},短線波動加大;本 ETF 依規則不因單日波動改變配置"
     elif bear and idx.iloc[-1] / idx.iloc[-21] - 1 > 0.05:
         mv_counter = "修正期中但近 20 日已反彈超過 5%,若站回 200 日線將恢復積極配置"
-    market_view = {"basis_refs": [o_mkt, o_acct], "logic": mv_logic[:1000], "regime": regime, "stance": stance,
+    market_view = {"basis_refs": [o_mkt, o_acct, o_sched], "logic": mv_logic[:1000], "regime": regime, "stance": stance,
                    "posture": {"net_exposure_intent": intent, "target_cash_pct_range": [lo, hi]},
                    "counter_evidence": mv_counter}
     plan_doc = {

@@ -16,8 +16,15 @@ SYSTEM = """你是「AI CUP 玉山 Agent 基金經理人」比賽的抽檢員,�
 - 決策明顯偏離公開說明書的主題或理念
 - market_view 的判斷和當天的委託方向說不通
 
+引用公開說明書裡的策略規則(例如動能前 13 名、50 日均線出場、每 5 個交易日調整、修正期條件)是允許的,不算「事實裡沒有的資訊」。
 不要挑格式、編號、數字精度、文風的毛病(另有程式檢查)。沒有問題就回空陣列。
 只輸出 JSON:{"issues": [{"severity": "high" 或 "low", "where": "I3 或 D2 或 market_view", "problem": "一句話"}]}"""
+
+
+def strategy_rules():
+    from . import strategy as S
+    from .report import strategy_text
+    return strategy_text(S.AGGRESSIVE)
 
 
 def review(doc, model="haiku"):
@@ -26,7 +33,7 @@ def review(doc, model="haiku"):
         return [], None
     name, theme, idea = prospectus.content()
     compact = {
-        "公開說明書": {"名稱": name, "主題": theme, "理念": idea},
+        "公開說明書": {"名稱": name, "主題": theme, "理念": idea, "完整規則": strategy_rules()},
         "observations": {o["obs_id"]: o["statement"] for o in doc["observations"]},
         "market_view": {k: doc["market_view"][k] for k in ("logic", "regime", "stance", "posture", "counter_evidence")},
         "inferences": {i["inf_id"]: {"refs": i["premise_refs"], "logic": i["logic"], "conclusion": i.get("conclusion")}

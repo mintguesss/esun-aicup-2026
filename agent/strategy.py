@@ -119,9 +119,14 @@ def build(prices, uni, trail_ma=50):
 
 
 def fill_order(F, d, p):
-    """補足 20 檔時依序挑的股票:市值大到小,排除不買的產業。"""
-    return [s for s in F.cap.loc[d].dropna().sort_values(ascending=False).index
-            if F.industry.get(s) not in p.exclude_ind]
+    """補足 20 檔時依序挑的股票:先照動能分數(主力前 n_sat 名之後的第 14、15… 名),
+    動能合格的不夠才用市值大的;都排除不買的產業。
+    這樣 20 檔全部符合「動能」理念(公開說明書的宣告),不會出現跌破 50 日線的大型股。"""
+    sc = (F.score_ret if p.score == "ret" else F.score).loc[d].dropna().sort_values(ascending=False)
+    mom = [s for s in sc.index if F.industry.get(s) not in p.exclude_ind]
+    rest = [s for s in F.cap.loc[d].dropna().sort_values(ascending=False).index
+            if F.industry.get(s) not in p.exclude_ind and s not in set(mom)]
+    return mom + rest
 
 
 def bench_weights(F, d, top=None):
