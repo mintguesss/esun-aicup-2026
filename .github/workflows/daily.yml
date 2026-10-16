@@ -1,0 +1,38 @@
+# 雲端備案(目前只能手動觸發):比賽沒有 API,上傳 D-Plan 一定要人按,所以不自動排程。
+# 用法見 docs/CLOUD.md;要在 repo 設定 Secrets。
+name: daily
+
+on:
+  workflow_dispatch: {}            # 只能在 GitHub 網頁手動按執行(不自動排程)
+
+permissions:
+  contents: write                  # 要把當天的 state、out/ 推回 repo
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TZ: Asia/Taipei
+      PYTHONIOENCODING: utf-8
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m agent.daily
+      - name: 把當天結果推回 repo
+        if: always()
+        run: |
+          git config user.name "aicup-bot"
+          git config user.email "aicup-bot@users.noreply.github.com"
+          git add data/ out/ || true
+          git diff --cached --quiet || (git commit -m "daily $(date +%F)" && git push)

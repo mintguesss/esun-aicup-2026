@@ -1,0 +1,7 @@
+# 固定換行:程式碼一律 LF(換電腦 clone 後 code_version 的雜湊才會一致);Windows 批次檔用 CRLF
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.pdf binary
+*.docx binary
+*.zip binary

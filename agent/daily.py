@@ -1,0 +1,257 @@
+"""每天排程執行的入口:跑完整流程、失敗重試、推播結果到手機(ntfy,環境變數 NTFY_TOPIC)。
+
+    python -m agent.daily              乾跑模式:用 data/paper_state.json,當作已成交(不提交)
+    python -m agent.daily --dplan      比賽模式:找資料包 → 產生 D-Plan → 推播「請上傳」(比賽沒有 API,上傳要人按)
+    python -m agent.daily --test-push  只送一則測試推播
+
+休市日(今天沒有新的 K 棒)自動跳過。紀錄在 logs/daily_<日期>.log。
+"""
+import io
+import os
+import sys
+import time
+import traceback
+import urllib.request
+from contextlib import redirect_stdout
+from datetime import date, datetime
+from pathlib import Path
+
+from . import run
+from .lib.names import code
+from .paths import ROOT
+
+LOGS = ROOT / "logs"
+TRIES, WAIT = 3, 600              # 失敗重試 3 次,每次間隔 10 分鐘(提交時段到 08:55,時間很充裕)
+
+
+def push(text, title="AI CUP Agent"):
+    topic = os.environ.get("NTFY_TOPIC")
+    if not topic:
+        print("[warn] 沒有設定 NTFY_TOPIC,不推播")
+        return False
+    req = urllib.request.Request(f"https://ntfy.sh/{topic}", data=text.encode("utf-8"),
+                                 headers={"Title": title.encode("utf-8").decode("latin-1")})
+    for k in range(3):
+        try:
+            urllib.request.urlopen(req, timeout=20).close()
+            return True
+        except Exception as e:
+            print(f"[warn] 推播失敗({k + 1}/3):{e}")
+            time.sleep(5)
+    return False
+
+
+def push_file(path, message, title="AI CUP Agent"):
+    """把檔案當附件推到手機(ntfy.sh 附件約保留幾小時,所以重要時刻要重送)。"""
+    import urllib.parse
+    topic = os.environ.get("NTFY_TOPIC")
+    if not topic:
+        print("[warn] 沒有設定 NTFY_TOPIC,不推播")
+        return False
+    q = urllib.parse.urlencode({"filename": Path(path).name, "title": title, "message": message})
+    req = urllib.request.Request(f"https://ntfy.sh/{topic}?{q}", data=Path(path).read_bytes(), method="PUT")
+    for k in range(3):
+        try:
+            urllib.request.urlopen(req, timeout=30).close()
+            return True
+        except Exception as e:
+            print(f"[warn] 附件推播失敗({k + 1}/3):{e}")
+            time.sleep(5)
+    return False
+
+
+def backup(note):
+    """把當天的紀錄(data/、out/、inbox/、archive/)commit 並推上 GitHub;沒設定 remote 就略過。失敗只警告,不影響繳交。"""
+    import subprocess
+
+    def git(*a):
+        return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", timeout=120)
+    try:
+        if git("remote", "get-url", "origin").returncode != 0:
+            return False
+        git("add", "data", "out", "inbox", "archive")
+        if git("diff", "--cached", "--quiet").returncode == 0:
+            return True
+        git("commit", "-m", f"daily: {note}")
+        r = git("push")
+        if r.returncode != 0:
+            print(f"[warn] 推上 GitHub 失敗:{r.stderr.strip()[-200:]}")
+            return False
+        return True
+    except Exception as e:
+        print(f"[warn] GitHub 備份失敗:{e}")
+        return False
+
+
+def day1_job(send_file):
+    """第一個交易日:週五收盤後提前產生 D-Plan(--day1-build),週日晚上與週一清晨把檔案推到手機(--day1-push)。"""
+    from . import dplan
+    f = ROOT / "out" / dplan.FIRST_DAY / f"D-Plan_{dplan.team_id()}_{dplan.FIRST_DAY}.json"
+    LOGS.mkdir(exist_ok=True)
+    log = LOGS / f"day1_{date.today()}.log"
+    if not send_file or not f.exists():
+        buf = io.StringIO()
+        try:
+            with redirect_stdout(buf):
+                f, sm = dplan.day1()
+            log.write_text(buf.getvalue(), encoding="utf-8")
+        except Exception:
+            err = traceback.format_exc()
+            log.write_text(buf.getvalue() + "\n" + err, encoding="utf-8")
+            push(f"第一天 D-Plan 產生失敗,請看 logs\\{log.name}:\n" + err.strip().splitlines()[-1][:300],
+                 "AI CUP D-Plan 失敗")
+            sys.exit(1)
+        backup(f"第一天 D-Plan {dplan.FIRST_DAY}")
+        if not send_file:
+            push(f"第一天({dplan.FIRST_DAY})D-Plan 已提前產生,檢核通過:委託 {sm['orders']} 筆、"
+                 f"建倉後 {sm['holdings_after']} 檔、預估現金 {sm['cash_after']:.1%}。\n"
+                 "10/25(日)19:35 會把檔案推到手機,屆時上傳並按「送出繳交」。", "AI CUP 第一天準備完成")
+            return
+    msg = "\n".join(["第一天(10/26)的 D-Plan,檢核已通過。",
+                     "1. 下載這個附件",
+                     "2. 登入玉山 AI 競技場 →「文件繳交」→ 每日上傳(D-Plan)選這個檔案",
+                     "3. 看到「收件層檢核全數通過」後按「送出繳交」",
+                     "截止:10/26 08:55"])
+    ok = push_file(f, msg, "AI CUP 第一天 D-Plan(請上傳)")
+    print("附件推播", "成功" if ok else "失敗", f)
+
+
+def summary(r, mode):
+    lines = [f"{mode} {r['date']}:淨值 {r['nav']:,.0f}",
+             f"持股 {r['holdings']} 檔、現金 {r['cash']:.1%}、{r['orders']} 筆交易" + ("、修正期" if r["bear"] else "")]
+    ch = [f"{code(s)} {why}" for s, why in r["changes"].items()]
+    if ch:
+        lines.append("調整:" + ";".join(ch[:8]) + ("…" if len(ch) > 8 else ""))
+    if r["flagged"]:
+        lines.append("新聞排除:" + "、".join(code(s) for s in r["flagged"]))
+    return "\n".join(lines)
+
+
+def main():
+    getattr(sys.stdout, "reconfigure", lambda **k: None)(encoding="utf-8")
+    args = sys.argv[1:]
+    if "--test-push" in args:
+        print("推播", "成功" if push("測試推播:AI CUP Agent 排程設定完成") else "失敗")
+        return
+    if "--dplan" in args:
+        return dplan_job()
+    if "--day1-build" in args or "--day1-push" in args:
+        return day1_job(send_file="--day1-push" in args)
+    if datetime.now().hour < 15:
+        print("下午 3 點前日K還沒收完(盤中資料),乾跑不執行")
+        return
+    live = "--live" in args
+    mode = "正式" if live else "乾跑"
+    argv = ["--commit", "--state", "data/state.json" if live else "data/paper_state.json"]
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        argv += ["--llm", "haiku"]
+    LOGS.mkdir(exist_ok=True)
+    log = LOGS / f"daily_{date.today()}.log"
+    err = None
+    for k in range(TRIES):
+        buf = io.StringIO()
+        try:
+            with redirect_stdout(buf):
+                from . import prices as P
+                P.main()
+                last = P.calendar(P.load())[-1].date()
+                if last != date.today():
+                    r = None
+                else:
+                    r = run.main(argv + ["--no-fetch"])
+            log.write_text(log.read_text(encoding="utf-8") + buf.getvalue() if log.exists() else buf.getvalue(),
+                           encoding="utf-8")
+            if r is None:
+                print(f"今天沒有新的 K 棒(最新 {last}),休市或資料未更新,跳過")
+                if date.today().weekday() < 5:
+                    push(f"{mode}:今天沒有新的 K 棒(最新 {last}),跳過。若今天有開盤請檢查資料來源。")
+                return
+            if live:
+                pass  # TODO:官方提交方式確定後在這裡提交交易書與報告,並讀回成交結果(agent/sync.py)
+            push(summary(r, mode))
+            print(summary(r, mode))
+            return
+        except Exception:
+            err = traceback.format_exc()
+            with open(log, "a", encoding="utf-8") as f:
+                f.write(buf.getvalue() + f"\n[第 {k + 1} 次失敗]\n{err}\n")
+            print(err)
+            if k < TRIES - 1:
+                time.sleep(WAIT)
+    push(f"{mode} 失敗(已重試 {TRIES} 次),請看 {log.name}:\n{err.strip().splitlines()[-1]}", "AI CUP Agent 失敗")
+    sys.exit(1)
+
+
+def dplan_job():
+    """比賽期間每天:找到下一個交易日的資料包就產生 D-Plan 並推播;已經產生過(同一份資料包)就不重做。"""
+    import json
+    from datetime import timedelta
+    from . import dplan
+    today = date.today()
+    f = dplan.find_datapack(after=str(today - timedelta(days=1)))
+    pre = list((ROOT / "out" / dplan.FIRST_DAY).glob("D-Plan_*.json"))
+    if f is None and pre and str(today) <= dplan.FIRST_DAY:
+        print(f"第一天的 D-Plan 已提前產生並推到手機({pre[0].name}),等平台資料包出來再比對")
+        return
+    if f is None:
+        if datetime.now().hour >= 19 and today.weekday() in (6, 0, 1, 2, 3) and today >= date(2026, 10, 25):
+            push("還沒找到明天的資料包:請到玉山 AI 競技場「文件繳交」頁下載資料包(存到「下載」資料夾),"
+                 "再雙擊 scripts\\dplan.bat。繳交截止:明天 08:55。", "AI CUP 提醒")
+        print("找不到下一個交易日的資料包")
+        return
+    j = json.loads(f.read_text(encoding="utf-8"))
+    done = ROOT / "out" / j["trade_date"] / f".done_{j['generated_at'].replace(':', '')}"
+    if done.exists():
+        print(f"{j['trade_date']} 的 D-Plan 已用這份資料包產生過,跳過")
+        return
+    argv = [str(f), "--commit"] + (["--llm", "haiku"] if os.environ.get("ANTHROPIC_API_KEY") else [])
+    LOGS.mkdir(exist_ok=True)
+    log = LOGS / f"dplan_{j['trade_date']}.log"
+    # 第一天已提前產生並推到手機:先記下舊版的委託,產生完比對
+    prev = ROOT / "out" / j["trade_date"] / f"D-Plan_{j['team_id']}_{j['trade_date']}.json"
+    prev_orders = json.loads(prev.read_text(encoding="utf-8"))["orders"] if prev.exists() else None
+    buf = io.StringIO()
+    try:
+        for k in range(4):                      # 交易所資料還沒更新:每 15 分鐘重試
+            try:
+                with redirect_stdout(buf):
+                    out, sm = dplan.main(argv)
+                break
+            except RuntimeError as e:
+                if k == 3 or not ("官方收盤價" in str(e) or "不一致" in str(e)):
+                    raise
+                buf.write(f"\n[第 {k + 1} 次:資料還沒更新,15 分鐘後重試] {e}\n")
+                time.sleep(900)
+        new_orders = json.loads(out.read_text(encoding="utf-8"))["orders"]
+        key = lambda orders: [(o["ticker"], o["side"], o["shares"]) for o in orders]
+        if prev_orders is not None and key(prev_orders) == key(new_orders):
+            done.write_text(str(out), encoding="utf-8")
+            push(f"{j['trade_date']} 平台資料包已出來,和先前推給你的 D-Plan 委託完全一致。"
+                 "如果你已經上傳並送出,就不用再做任何事。", "AI CUP 確認:不用重傳")
+            print(buf.getvalue())
+            return
+        log.write_text(buf.getvalue(), encoding="utf-8")
+        done.write_text(str(out), encoding="utf-8")
+        ch = [f"{code(s)} {why}" for s, why in sm["changes"].items()]
+        lines = [f"D-Plan 已產生({j['trade_date']}),檢核通過。",
+                 f"請上傳並按「送出繳交」:{out.name}",
+                 f"委託 {sm['orders']} 筆,委託後 {sm['holdings_after']} 檔、預估現金 {sm['cash_after']:.1%}"
+                 + ("、修正期" if sm["bear"] else "")]
+        if ch:
+            lines.append("調整:" + ";".join(ch[:6]))
+        msg = "\n".join(lines)
+        backup(f"D-Plan {j['trade_date']}")
+        push(msg, "AI CUP 請上傳 D-Plan")
+        print(buf.getvalue() + "\n" + msg)
+    except Exception:
+        err = traceback.format_exc()
+        log.write_text(buf.getvalue() + "\n" + err, encoding="utf-8")
+        print(buf.getvalue() + err)
+        push(f"D-Plan 產生失敗({j['trade_date']}),請看 logs\\{log.name}:\n"
+             + err.strip().splitlines()[-1][:300], "AI CUP D-Plan 失敗")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

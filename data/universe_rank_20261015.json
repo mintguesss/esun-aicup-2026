@@ -1,0 +1,1056 @@
+{
+ "asof": "2026-10-15",
+ "source": "TWSE/TPEx OpenAPI 市值排名",
+ "stocks": [
+  {
+   "symbol": "2330.TW",
+   "name": "台積電",
+   "market": "上市",
+   "cap": 64571601466830.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "2454.TW",
+   "name": "聯發科",
+   "market": "上市",
+   "cap": 7182162943175.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "2308.TW",
+   "name": "台達電",
+   "market": "上市",
+   "cap": 4636614842265.0,
+   "industry": "28"
+  },
+  {
+   "symbol": "2317.TW",
+   "name": "鴻海",
+   "market": "上市",
+   "cap": 3420406398771.0,
+   "industry": "31"
+  },
+  {
+   "symbol": "3711.TW",
+   "name": "日月光投控",
+   "market": "上市",
+   "cap": 3339517494654.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "1303.TW",
+   "name": "南亞",
+   "market": "上市",
+   "cap": 2767856734561.0,
+   "industry": "03"
+  },
+  {
+   "symbol": "2881.TW",
+   "name": "富邦金",
+   "market": "上市",
+   "cap": 2248182074796.0,
+   "industry": "17"
+  },
+  {
+   "symbol": "2383.TW",
+   "name": "台光電",
+   "market": "上市",
+   "cap": 1977932549280.0,
+   "industry": "28"
+  },
+  {
+   "symbol": "3037.TW",
+   "name": "欣興",
+   "market": "上市",
+   "cap": 1944930541260.0,
+   "industry": "28"
+  },
+  {
+   "symbol": "2303.TW",
+   "name": "聯電",
+   "market": "上市",
+   "cap": 1784953333658.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "2882.TW",
+   "name": "國泰金",
+   "market": "上市",
+   "cap": 1672289954592.0,
+   "industry": "17"
+  },
+  {
+   "symbol": "2408.TW",
+   "name": "南亞科",
+   "market": "上市",
+   "cap": 1657823932067.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "2891.TW",
+   "name": "中信金",
+   "market": "上市",
+   "cap": 1404861602348.4001,
+   "industry": "17"
+  },
+  {
+   "symbol": "2382.TW",
+   "name": "廣達",
+   "market": "上市",
+   "cap": 1326763660536.0,
+   "industry": "25"
+  },
+  {
+   "symbol": "3017.TW",
+   "name": "奇鋐",
+   "market": "上市",
+   "cap": 1301701404705.0,
+   "industry": "25"
+  },
+  {
+   "symbol": "2327.TW",
+   "name": "國巨*",
+   "market": "上市",
+   "cap": 1293581545674.0,
+   "industry": "28"
+  },
+  {
+   "symbol": "6669.TW",
+   "name": "緯穎",
+   "market": "上市",
+   "cap": 1184822517780.0,
+   "industry": "25"
+  },
+  {
+   "symbol": "2412.TW",
+   "name": "中華電",
+   "market": "上市",
+   "cap": 1151980811932.5,
+   "industry": "27"
+  },
+  {
+   "symbol": "2345.TW",
+   "name": "智邦",
+   "market": "上市",
+   "cap": 1150291688850.0,
+   "industry": "27"
+  },
+  {
+   "symbol": "6505.TW",
+   "name": "台塑化",
+   "market": "上市",
+   "cap": 1138352178414.0,
+   "industry": "23"
+  },
+  {
+   "symbol": "3443.TW",
+   "name": "創意",
+   "market": "上市",
+   "cap": 1104928206195.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "2887.TW",
+   "name": "台新新光金",
+   "market": "上市",
+   "cap": 1071157394172.0499,
+   "industry": "17"
+  },
+  {
+   "symbol": "3653.TW",
+   "name": "健策",
+   "market": "上市",
+   "cap": 1040731417460.0,
+   "industry": "28"
+  },
+  {
+   "symbol": "7769.TW",
+   "name": "鴻勁",
+   "market": "上市",
+   "cap": 1039995400000.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "2885.TW",
+   "name": "元大金",
+   "market": "上市",
+   "cap": 1001009387156.8,
+   "industry": "17"
+  },
+  {
+   "symbol": "2360.TW",
+   "name": "致茂",
+   "market": "上市",
+   "cap": 956802919500.0,
+   "industry": "31"
+  },
+  {
+   "symbol": "2059.TW",
+   "name": "川湖",
+   "market": "上市",
+   "cap": 953447205360.0,
+   "industry": "28"
+  },
+  {
+   "symbol": "8046.TW",
+   "name": "南電",
+   "market": "上市",
+   "cap": 924016646410.0,
+   "industry": "28"
+  },
+  {
+   "symbol": "3008.TW",
+   "name": "大立光",
+   "market": "上市",
+   "cap": 899891595360.0,
+   "industry": "26"
+  },
+  {
+   "symbol": "2884.TW",
+   "name": "玉山金",
+   "market": "上市",
+   "cap": 838322045278.2999,
+   "industry": "17"
+  },
+  {
+   "symbol": "2886.TW",
+   "name": "兆豐金",
+   "market": "上市",
+   "cap": 757985630210.2001,
+   "industry": "17"
+  },
+  {
+   "symbol": "2344.TW",
+   "name": "華邦電",
+   "market": "上市",
+   "cap": 742500031845.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "2357.TW",
+   "name": "華碩",
+   "market": "上市",
+   "cap": 735332677200.0,
+   "industry": "25"
+  },
+  {
+   "symbol": "2880.TW",
+   "name": "華南金",
+   "market": "上市",
+   "cap": 687344988737.1,
+   "industry": "17"
+  },
+  {
+   "symbol": "2368.TW",
+   "name": "金像電",
+   "market": "上市",
+   "cap": 668549664720.0,
+   "industry": "28"
+  },
+  {
+   "symbol": "2883.TW",
+   "name": "凱基金",
+   "market": "上市",
+   "cap": 656068772158.75,
+   "industry": "17"
+  },
+  {
+   "symbol": "2301.TW",
+   "name": "光寶科",
+   "market": "上市",
+   "cap": 655458496929.0,
+   "industry": "25"
+  },
+  {
+   "symbol": "2890.TW",
+   "name": "永豐金",
+   "market": "上市",
+   "cap": 651154532160.0499,
+   "industry": "17"
+  },
+  {
+   "symbol": "4958.TW",
+   "name": "臻鼎-KY",
+   "market": "上市",
+   "cap": 642636198225.0,
+   "industry": "28"
+  },
+  {
+   "symbol": "3231.TW",
+   "name": "緯創",
+   "market": "上市",
+   "cap": 641380500750.0,
+   "industry": "25"
+  },
+  {
+   "symbol": "2395.TW",
+   "name": "研華",
+   "market": "上市",
+   "cap": 620498849712.0,
+   "industry": "25"
+  },
+  {
+   "symbol": "2892.TW",
+   "name": "第一金",
+   "market": "上市",
+   "cap": 584525400622.5,
+   "industry": "17"
+  },
+  {
+   "symbol": "2603.TW",
+   "name": "長榮",
+   "market": "上市",
+   "cap": 569406307948.0,
+   "industry": "15"
+  },
+  {
+   "symbol": "1301.TW",
+   "name": "台塑",
+   "market": "上市",
+   "cap": 565914355430.9,
+   "industry": "03"
+  },
+  {
+   "symbol": "3189.TW",
+   "name": "景碩",
+   "market": "上市",
+   "cap": 553255878000.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "6446.TW",
+   "name": "藥華藥",
+   "market": "上市",
+   "cap": 502697216840.0,
+   "industry": "22"
+  },
+  {
+   "symbol": "1326.TW",
+   "name": "台化",
+   "market": "上市",
+   "cap": 501131427880.5,
+   "industry": "03"
+  },
+  {
+   "symbol": "3045.TW",
+   "name": "台灣大",
+   "market": "上市",
+   "cap": 471014023397.5,
+   "industry": "27"
+  },
+  {
+   "symbol": "3665.TW",
+   "name": "貿聯-KY",
+   "market": "上市",
+   "cap": 446057735175.0,
+   "industry": "31"
+  },
+  {
+   "symbol": "1216.TW",
+   "name": "統一",
+   "market": "上市",
+   "cap": 444333605922.2,
+   "industry": "02"
+  },
+  {
+   "symbol": "5880.TW",
+   "name": "合庫金",
+   "market": "上市",
+   "cap": 436380873149.55,
+   "industry": "17"
+  },
+  {
+   "symbol": "3481.TW",
+   "name": "群創",
+   "market": "上市",
+   "cap": 406650144453.3,
+   "industry": "26"
+  },
+  {
+   "symbol": "2379.TW",
+   "name": "瑞昱",
+   "market": "上市",
+   "cap": 401068834698.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "4904.TW",
+   "name": "遠傳",
+   "market": "上市",
+   "cap": 389632178556.0,
+   "industry": "27"
+  },
+  {
+   "symbol": "2449.TW",
+   "name": "京元電子",
+   "market": "上市",
+   "cap": 380671107287.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "2615.TW",
+   "name": "萬海",
+   "market": "上市",
+   "cap": 350768286625.0,
+   "industry": "15"
+  },
+  {
+   "symbol": "2801.TW",
+   "name": "彰銀",
+   "market": "上市",
+   "cap": 347333685379.2,
+   "industry": "17"
+  },
+  {
+   "symbol": "3034.TW",
+   "name": "聯詠",
+   "market": "上市",
+   "cap": 340766422640.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "3661.TW",
+   "name": "世芯-KY",
+   "market": "上市",
+   "cap": 340042149160.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "6770.TW",
+   "name": "力積電",
+   "market": "上市",
+   "cap": 334557740776.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "3044.TW",
+   "name": "健鼎",
+   "market": "上市",
+   "cap": 316940356494.0,
+   "industry": "28"
+  },
+  {
+   "symbol": "6213.TW",
+   "name": "聯茂",
+   "market": "上市",
+   "cap": 311239218608.0,
+   "industry": "28"
+  },
+  {
+   "symbol": "2313.TW",
+   "name": "華通",
+   "market": "上市",
+   "cap": 309072057544.5,
+   "industry": "28"
+  },
+  {
+   "symbol": "2002.TW",
+   "name": "中鋼",
+   "market": "上市",
+   "cap": 306829789441.5,
+   "industry": "10"
+  },
+  {
+   "symbol": "2207.TW",
+   "name": "和泰車",
+   "market": "上市",
+   "cap": 301949700256.0,
+   "industry": "12"
+  },
+  {
+   "symbol": "3036.TW",
+   "name": "文曄",
+   "market": "上市",
+   "cap": 274441543416.0,
+   "industry": "29"
+  },
+  {
+   "symbol": "2409.TW",
+   "name": "友達",
+   "market": "上市",
+   "cap": 273582337735.0,
+   "industry": "26"
+  },
+  {
+   "symbol": "4938.TW",
+   "name": "和碩",
+   "market": "上市",
+   "cap": 267570870300.0,
+   "industry": "25"
+  },
+  {
+   "symbol": "5876.TW",
+   "name": "上海商銀",
+   "market": "上市",
+   "cap": 253858331140.7,
+   "industry": "17"
+  },
+  {
+   "symbol": "1519.TW",
+   "name": "華城",
+   "market": "上市",
+   "cap": 239753561010.0,
+   "industry": "05"
+  },
+  {
+   "symbol": "2376.TW",
+   "name": "技嘉",
+   "market": "上市",
+   "cap": 238480443416.0,
+   "industry": "25"
+  },
+  {
+   "symbol": "1590.TW",
+   "name": "亞德客-KY",
+   "market": "上市",
+   "cap": 236999997630.0,
+   "industry": "05"
+  },
+  {
+   "symbol": "2618.TW",
+   "name": "長榮航",
+   "market": "上市",
+   "cap": 234379284139.0,
+   "industry": "15"
+  },
+  {
+   "symbol": "2912.TW",
+   "name": "統一超",
+   "market": "上市",
+   "cap": 228197084972.5,
+   "industry": "18"
+  },
+  {
+   "symbol": "2609.TW",
+   "name": "陽明",
+   "market": "上市",
+   "cap": 226986777550.0,
+   "industry": "15"
+  },
+  {
+   "symbol": "6239.TW",
+   "name": "力成",
+   "market": "上市",
+   "cap": 226605270249.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "2404.TW",
+   "name": "漢唐",
+   "market": "上市",
+   "cap": 220127636190.0,
+   "industry": "31"
+  },
+  {
+   "symbol": "2337.TW",
+   "name": "旺宏",
+   "market": "上市",
+   "cap": 218004230180.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "3533.TW",
+   "name": "嘉澤",
+   "market": "上市",
+   "cap": 217754627085.0,
+   "industry": "28"
+  },
+  {
+   "symbol": "2356.TW",
+   "name": "英業達",
+   "market": "上市",
+   "cap": 209149796347.8,
+   "industry": "25"
+  },
+  {
+   "symbol": "3702.TW",
+   "name": "大聯大",
+   "market": "上市",
+   "cap": 207537855379.5,
+   "industry": "29"
+  },
+  {
+   "symbol": "2492.TW",
+   "name": "華新科",
+   "market": "上市",
+   "cap": 206697233724.0,
+   "industry": "28"
+  },
+  {
+   "symbol": "6515.TW",
+   "name": "穎崴",
+   "market": "上市",
+   "cap": 204637450930.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "1101.TW",
+   "name": "台泥",
+   "market": "上市",
+   "cap": 203502066121.1,
+   "industry": "01"
+  },
+  {
+   "symbol": "1802.TW",
+   "name": "台玻",
+   "market": "上市",
+   "cap": 194840073600.0,
+   "industry": "08"
+  },
+  {
+   "symbol": "5871.TW",
+   "name": "中租-KY",
+   "market": "上市",
+   "cap": 189402979864.0,
+   "industry": "20"
+  },
+  {
+   "symbol": "2834.TW",
+   "name": "臺企銀",
+   "market": "上市",
+   "cap": 184050373368.3,
+   "industry": "17"
+  },
+  {
+   "symbol": "6415.TW",
+   "name": "矽力*-KY",
+   "market": "上市",
+   "cap": 183860939559.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "1605.TW",
+   "name": "華新",
+   "market": "上市",
+   "cap": 180355250983.6,
+   "industry": "06"
+  },
+  {
+   "symbol": "2347.TW",
+   "name": "聯強",
+   "market": "上市",
+   "cap": 170964564220.0,
+   "industry": "29"
+  },
+  {
+   "symbol": "6139.TW",
+   "name": "亞翔",
+   "market": "上市",
+   "cap": 169614521280.0,
+   "industry": "31"
+  },
+  {
+   "symbol": "3532.TW",
+   "name": "台勝科",
+   "market": "上市",
+   "cap": 168520086350.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "1504.TW",
+   "name": "東元",
+   "market": "上市",
+   "cap": 168489644495.6,
+   "industry": "05"
+  },
+  {
+   "symbol": "2324.TW",
+   "name": "仁寶",
+   "market": "上市",
+   "cap": 163064425125.0,
+   "industry": "25"
+  },
+  {
+   "symbol": "1402.TW",
+   "name": "遠東新",
+   "market": "上市",
+   "cap": 158712750480.55,
+   "industry": "04"
+  },
+  {
+   "symbol": "8996.TW",
+   "name": "高力",
+   "market": "上市",
+   "cap": 157550089845.0,
+   "industry": "05"
+  },
+  {
+   "symbol": "6531.TW",
+   "name": "愛普*",
+   "market": "上市",
+   "cap": 150586602686.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "6805.TW",
+   "name": "富世達",
+   "market": "上市",
+   "cap": 150475801720.0,
+   "industry": "28"
+  },
+  {
+   "symbol": "6789.TW",
+   "name": "采鈺",
+   "market": "上市",
+   "cap": 146417594740.0,
+   "industry": "24"
+  },
+  {
+   "symbol": "2633.TW",
+   "name": "台灣高鐵",
+   "market": "上市",
+   "cap": 146335619508.0,
+   "industry": "15"
+  },
+  {
+   "symbol": "5274.TWO",
+   "name": "信驊",
+   "market": "上櫃",
+   "cap": 663040185585.0,
+   "industry": null
+  },
+  {
+   "symbol": "6223.TWO",
+   "name": "旺矽",
+   "market": "上櫃",
+   "cap": 519300937700.0,
+   "industry": null
+  },
+  {
+   "symbol": "6488.TWO",
+   "name": "環球晶",
+   "market": "上櫃",
+   "cap": 487448968175.0,
+   "industry": null
+  },
+  {
+   "symbol": "6274.TWO",
+   "name": "台燿",
+   "market": "上櫃",
+   "cap": 486676276125.0,
+   "industry": null
+  },
+  {
+   "symbol": "8299.TWO",
+   "name": "群聯",
+   "market": "上櫃",
+   "cap": 405131342010.0,
+   "industry": null
+  },
+  {
+   "symbol": "5347.TWO",
+   "name": "世界",
+   "market": "上櫃",
+   "cap": 303378104008.0,
+   "industry": null
+  },
+  {
+   "symbol": "3081.TWO",
+   "name": "聯亞",
+   "market": "上櫃",
+   "cap": 268670170560.0,
+   "industry": null
+  },
+  {
+   "symbol": "3293.TWO",
+   "name": "鈊象",
+   "market": "上櫃",
+   "cap": 228541065160.0,
+   "industry": null
+  },
+  {
+   "symbol": "3105.TWO",
+   "name": "穩懋",
+   "market": "上櫃",
+   "cap": 212818072768.0,
+   "industry": null
+  },
+  {
+   "symbol": "3529.TWO",
+   "name": "力旺",
+   "market": "上櫃",
+   "cap": 198292636260.0,
+   "industry": null
+  },
+  {
+   "symbol": "8069.TWO",
+   "name": "元太",
+   "market": "上櫃",
+   "cap": 169207573982.5,
+   "industry": null
+  },
+  {
+   "symbol": "6147.TWO",
+   "name": "頎邦",
+   "market": "上櫃",
+   "cap": 159711882115.5,
+   "industry": null
+  },
+  {
+   "symbol": "6187.TWO",
+   "name": "萬潤",
+   "market": "上櫃",
+   "cap": 136585207210.0,
+   "industry": null
+  },
+  {
+   "symbol": "3264.TWO",
+   "name": "欣銓",
+   "market": "上櫃",
+   "cap": 131365580368.0,
+   "industry": null
+  },
+  {
+   "symbol": "3324.TWO",
+   "name": "雙鴻",
+   "market": "上櫃",
+   "cap": 131238340170.0,
+   "industry": null
+  },
+  {
+   "symbol": "5483.TWO",
+   "name": "中美晶",
+   "market": "上櫃",
+   "cap": 125358832770.5,
+   "industry": null
+  },
+  {
+   "symbol": "3260.TWO",
+   "name": "威剛",
+   "market": "上櫃",
+   "cap": 124762196300.0,
+   "industry": null
+  },
+  {
+   "symbol": "3374.TWO",
+   "name": "精材",
+   "market": "上櫃",
+   "cap": 122792352990.0,
+   "industry": null
+  },
+  {
+   "symbol": "8358.TWO",
+   "name": "金居",
+   "market": "上櫃",
+   "cap": 116569362000.0,
+   "industry": null
+  },
+  {
+   "symbol": "5289.TWO",
+   "name": "宜鼎",
+   "market": "上櫃",
+   "cap": 109644005565.0,
+   "industry": null
+  },
+  {
+   "symbol": "7856.TWO",
+   "name": "漢測",
+   "market": "上櫃",
+   "cap": 108900000000.0,
+   "industry": null
+  },
+  {
+   "symbol": "5536.TWO",
+   "name": "聖暉*",
+   "market": "上櫃",
+   "cap": 107950409100.0,
+   "industry": null
+  },
+  {
+   "symbol": "6510.TWO",
+   "name": "精測",
+   "market": "上櫃",
+   "cap": 95659145890.0,
+   "industry": null
+  },
+  {
+   "symbol": "3491.TWO",
+   "name": "昇達科",
+   "market": "上櫃",
+   "cap": 91166790625.0,
+   "industry": null
+  },
+  {
+   "symbol": "1815.TWO",
+   "name": "富喬",
+   "market": "上櫃",
+   "cap": 78374691405.0,
+   "industry": null
+  },
+  {
+   "symbol": "6548.TWO",
+   "name": "長科*",
+   "market": "上櫃",
+   "cap": 78128198340.0,
+   "industry": null
+  },
+  {
+   "symbol": "5904.TWO",
+   "name": "寶雅*",
+   "market": "上櫃",
+   "cap": 77810436806.0,
+   "industry": null
+  },
+  {
+   "symbol": "4979.TWO",
+   "name": "華星光",
+   "market": "上櫃",
+   "cap": 77438032116.0,
+   "industry": null
+  },
+  {
+   "symbol": "6182.TWO",
+   "name": "合晶",
+   "market": "上櫃",
+   "cap": 70136879340.0,
+   "industry": null
+  },
+  {
+   "symbol": "4749.TWO",
+   "name": "新應材",
+   "market": "上櫃",
+   "cap": 68586594260.0,
+   "industry": null
+  },
+  {
+   "symbol": "7734.TWO",
+   "name": "印能科技",
+   "market": "上櫃",
+   "cap": 68040000000.0,
+   "industry": null
+  },
+  {
+   "symbol": "6121.TWO",
+   "name": "新普",
+   "market": "上櫃",
+   "cap": 67791695213.5,
+   "industry": null
+  },
+  {
+   "symbol": "7828.TWO",
+   "name": "創新服務",
+   "market": "上櫃",
+   "cap": 64992727155.0,
+   "industry": null
+  },
+  {
+   "symbol": "3131.TWO",
+   "name": "弘塑",
+   "market": "上櫃",
+   "cap": 64508583720.0,
+   "industry": null
+  },
+  {
+   "symbol": "3363.TWO",
+   "name": "上詮",
+   "market": "上櫃",
+   "cap": 59093094840.0,
+   "industry": null
+  },
+  {
+   "symbol": "1785.TWO",
+   "name": "光洋科",
+   "market": "上櫃",
+   "cap": 58760743259.799995,
+   "industry": null
+  },
+  {
+   "symbol": "3163.TWO",
+   "name": "波若威",
+   "market": "上櫃",
+   "cap": 57159763480.0,
+   "industry": null
+  },
+  {
+   "symbol": "3211.TWO",
+   "name": "順達",
+   "market": "上櫃",
+   "cap": 53890493329.0,
+   "industry": null
+  },
+  {
+   "symbol": "4991.TWO",
+   "name": "環宇-KY",
+   "market": "上櫃",
+   "cap": 53578396738.0,
+   "industry": null
+  },
+  {
+   "symbol": "3680.TWO",
+   "name": "家登",
+   "market": "上櫃",
+   "cap": 49365949986.0,
+   "industry": null
+  },
+  {
+   "symbol": "6290.TWO",
+   "name": "良維",
+   "market": "上櫃",
+   "cap": 46739609227.0,
+   "industry": null
+  },
+  {
+   "symbol": "4966.TWO",
+   "name": "譜瑞-KY",
+   "market": "上櫃",
+   "cap": 42479289944.0,
+   "industry": null
+  },
+  {
+   "symbol": "7751.TWO",
+   "name": "竑騰",
+   "market": "上櫃",
+   "cap": 41946216000.0,
+   "industry": null
+  },
+  {
+   "symbol": "5903.TWO",
+   "name": "全家",
+   "market": "上櫃",
+   "cap": 41518920000.0,
+   "industry": null
+  },
+  {
+   "symbol": "8932.TWO",
+   "name": "智通*",
+   "market": "上櫃",
+   "cap": 39022804723.2,
+   "industry": null
+  },
+  {
+   "symbol": "4772.TWO",
+   "name": "台特化",
+   "market": "上櫃",
+   "cap": 38471044296.0,
+   "industry": null
+  },
+  {
+   "symbol": "8415.TWO",
+   "name": "大國鋼",
+   "market": "上櫃",
+   "cap": 38320225000.0,
+   "industry": null
+  },
+  {
+   "symbol": "3265.TWO",
+   "name": "台星科",
+   "market": "上櫃",
+   "cap": 37880741202.0,
+   "industry": null
+  },
+  {
+   "symbol": "6023.TWO",
+   "name": "元大期",
+   "market": "上櫃",
+   "cap": 37047344936.4,
+   "industry": "17"
+  },
+  {
+   "symbol": "6683.TWO",
+   "name": "雍智科技",
+   "market": "上櫃",
+   "cap": 35680695995.0,
+   "industry": null
+  }
+ ]
+}
