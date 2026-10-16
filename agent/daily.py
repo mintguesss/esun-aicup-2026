@@ -1,4 +1,4 @@
-"""每天排程執行的入口:跑完整流程、失敗重試、推播結果到手機(ntfy,環境變數 NTFY_TOPIC)。
+"""每天排程執行的入口:跑完整流程、失敗重試、推播結果到手機(ntfy,比賽專用頻道 AICUP_NTFY_TOPIC,設在 .env)。
 
     python -m agent.daily              乾跑模式:用 data/paper_state.json,當作已成交(不提交)
     python -m agent.daily --dplan      比賽模式:找資料包 → 產生 D-Plan → 推播「請上傳」(比賽沒有 API,上傳要人按)
@@ -28,9 +28,9 @@ TRIES, WAIT = 3, 600              # 失敗重試 3 次,每次間隔 10 分鐘(�
 
 
 def push(text, title="AI CUP Agent"):
-    topic = os.environ.get("NTFY_TOPIC")
+    topic = os.environ.get("AICUP_NTFY_TOPIC")
     if not topic:
-        print("[warn] 沒有設定 NTFY_TOPIC,不推播")
+        print("[warn] 沒有設定 AICUP_NTFY_TOPIC(.env),不推播")
         return False
     req = urllib.request.Request(f"https://ntfy.sh/{topic}", data=text.encode("utf-8"),
                                  headers={"Title": title.encode("utf-8").decode("latin-1")})
@@ -47,9 +47,9 @@ def push(text, title="AI CUP Agent"):
 def push_file(path, message, title="AI CUP Agent"):
     """把檔案當附件推到手機(ntfy.sh 附件約保留幾小時,所以重要時刻要重送)。"""
     import urllib.parse
-    topic = os.environ.get("NTFY_TOPIC")
+    topic = os.environ.get("AICUP_NTFY_TOPIC")
     if not topic:
-        print("[warn] 沒有設定 NTFY_TOPIC,不推播")
+        print("[warn] 沒有設定 AICUP_NTFY_TOPIC(.env),不推播")
         return False
     q = urllib.parse.urlencode({"filename": Path(path).name, "title": title, "message": message})
     req = urllib.request.Request(f"https://ntfy.sh/{topic}?{q}", data=Path(path).read_bytes(), method="PUT")

@@ -23,7 +23,7 @@ AI CUP 2026 玉山人工智慧公開挑戰賽「Agent 基金經理人」參賽�
    .\.venv\Scripts\python.exe -m pytest -q tests
    ```
 4. 設定金鑰與推播頻道:把 `.env.example` 複製成 `.env`,用記事本打開,填入
-   `ANTHROPIC_API_KEY=`(Claude 金鑰;沒有也能正常繳交)和 `NTFY_TOPIC=`(手機 ntfy App 訂閱的頻道名稱)。
+   `ANTHROPIC_API_KEY=`(Claude 金鑰;沒有也能正常繳交)和 `AICUP_NTFY_TOPIC=`(比賽專用的手機推播頻道,手機 ntfy App 訂閱同一個名稱)。
    `.env` 不會被推上 GitHub,所以換電腦時要重新填。
 5. 重建所有排程:
    ```powershell

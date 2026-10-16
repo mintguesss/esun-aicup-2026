@@ -40,6 +40,6 @@ Add-Task "AICUP-dplan" "--dplan" @($e, $m)
 Get-ScheduledTask -TaskName "AICUP-*" | ForEach-Object {
     "{0,-18} next {1}" -f $_.TaskName, ($_ | Get-ScheduledTaskInfo).NextRunTime
 }
-if (-not [Environment]::GetEnvironmentVariable("NTFY_TOPIC", "User")) {
-    Write-Warning "NTFY_TOPIC is not set: phone notifications will not work. Set it with: setx NTFY_TOPIC <your-topic>"
+if (-not (Select-String -Path (Join-Path $root ".env") -Pattern "^AICUP_NTFY_TOPIC=\S" -Quiet -ErrorAction SilentlyContinue)) {
+    Write-Warning "AICUP_NTFY_TOPIC is not set in .env: phone notifications will not work (copy .env.example to .env and fill it in)"
 }

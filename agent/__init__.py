@@ -2,7 +2,7 @@
 
 格式(一行一個,# 開頭是註解):
     ANTHROPIC_API_KEY=sk-ant-...
-    NTFY_TOPIC=...
+    AICUP_NTFY_TOPIC=...(比賽專用的手機推播頻道,不和其他程式共用)
 已經在系統環境變數裡設定的值優先,.env 不會覆蓋。
 """
 import os
