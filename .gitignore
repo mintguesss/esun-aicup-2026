@@ -9,3 +9,4 @@ logs/
 ~$*
 *.tmp
 out/dashboard.html
+out/webpage.html

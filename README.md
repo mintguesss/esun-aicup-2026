@@ -103,6 +103,7 @@ LLM 是選用的。要用的話,把 Claude API 金鑰填在專案根目錄的 `.
 | `agent/review.py` | 送出前自我審查 |
 | `agent/weekly.py` | 每週報告 → `docs/weekly/` |
 | `agent/dashboard.py` | 儀表板 → `out/dashboard.html`(電腦)、`DASHBOARD.md`(手機用 GitHub App 看) |
+| `agent/webpage.py` | 手機版網頁(claude.ai 私人頁面)的 HTML → `out/webpage.html` |
 | `agent/altdata.py` | 月營收、法人買賣超下載 |
 | `agent/altscores.py` | 營收類、籌碼類選股分數 |
 | `agent/search.py` | 策略搜尋 → `docs/STRATEGY_SEARCH.md` |
