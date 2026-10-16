@@ -104,20 +104,11 @@ def write(f, model=None, effort="low"):
     if not model:
         return template(f), None
     try:
-        import anthropic
-        client = anthropic.Anthropic()
+        from . import llm
         t0 = time.time()
-        r = client.messages.create(
-            model=MODELS.get(model, model), max_tokens=16000, system=SYSTEM,
-            output_config={"effort": effort},
-            messages=[{"role": "user", "content": "今天的數據:\n```json\n" + json.dumps(f, ensure_ascii=False) + "\n```"}])
-        if r.stop_reason == "refusal":
-            raise RuntimeError(f"refusal: {r.stop_details}")
-        text = "".join(b.text for b in r.content if b.type == "text")
-        pin, pout = PRICE.get(model, (0, 0))
-        u = {"model": r.model, "input": r.usage.input_tokens, "output": r.usage.output_tokens,
-             "usd": round((r.usage.input_tokens * pin + r.usage.output_tokens * pout) / 1e6, 5),
-             "seconds": round(time.time() - t0, 1)}
+        user = "今天的數據:" + chr(10) + "```json" + chr(10) + json.dumps(f, ensure_ascii=False) + chr(10) + "```"
+        text, u = llm.call("report", model, SYSTEM, user, effort=effort)
+        u = {**u, "seconds": round(time.time() - t0, 1)}
         return text, u
     except Exception as e:
         print(f"[warn] LLM 報告失敗,改用範本:{type(e).__name__}: {e}", flush=True)

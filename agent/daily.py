@@ -257,10 +257,26 @@ def dplan_job():
                  + ("、修正期" if sm["bear"] else "")]
         if ch:
             lines.append("調整:" + ";".join(ch[:6]))
+        if sm["flagged"]:
+            lines.append("新聞/重大訊息排除:" + "、".join(f"{code(s)}({why[:20]})" for s, why in sm["flagged"].items()))
+        high = [i for i in sm.get("review", []) if i.get("severity") == "high"]
+        if high:
+            lines.append("⚠ 自我審查:" + ";".join(f"{i.get('where', '')} {i['problem'][:40]}" for i in high[:3])
+                         + "(可照常上傳;內容請截圖給 Claude 看)")
+        from . import llm
+        lines.append(f"LLM 今天 ${sm.get('llm_usd', 0):.3f},累計 ${llm.spent():.2f} / 上限 ${llm.TOTAL_CAP}")
         msg = "\n".join(lines)
         backup(f"D-Plan {j['trade_date']}")
         push(msg, "AI CUP 請上傳 D-Plan")
         print(buf.getvalue() + "\n" + msg)
+        # 上一週結束了就補寫週報(失敗不影響繳交)
+        try:
+            from . import weekly
+            for wf in weekly.maybe_write():
+                backup(f"週報 {wf.stem}")
+                push(f"上週的週報已產生:docs/weekly/{wf.name}", "AI CUP 週報")
+        except Exception as e:
+            print(f"[warn] 週報失敗:{e}")
     except Exception:
         err = traceback.format_exc()
         log.write_text(buf.getvalue() + "\n" + err, encoding="utf-8")

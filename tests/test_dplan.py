@@ -60,7 +60,7 @@ def test_narrate_rejects_invented_numbers():
     assert not narrate._valid("太短", ok, 20, 1000)
 
 
-def test_narrate_rewrite_with_fake_llm(monkeypatch):
+def test_narrate_rewrite_with_fake_llm(monkeypatch, tmp_path):
     import types
     import anthropic
     from agent import narrate
@@ -78,8 +78,23 @@ def test_narrate_rewrite_with_fake_llm(monkeypatch):
                 usage=types.SimpleNamespace(input_tokens=1000, output_tokens=500))
 
     monkeypatch.setattr(anthropic, "Anthropic", lambda: types.SimpleNamespace(messages=FakeMessages()))
+    from agent import llm
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    monkeypatch.setattr(llm, "FILE", tmp_path / "usage.json")
     u = narrate.rewrite(doc, "haiku")
     assert doc["inferences"][0]["logic"].startswith("SOX 下跌 1.8%")      # 合格 → 採用
     assert doc["inferences"][1]["logic"] == old_i2                         # 編造 4.4% → 退回
     assert u["kept"] == 2 and u["rejected"] >= 1
     assert dplan.check(doc)[0] == []
+
+
+def test_llm_budget_blocks_when_over_cap(monkeypatch, tmp_path):
+    from agent import llm
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    monkeypatch.setattr(llm, "FILE", tmp_path / "usage.json")
+    (tmp_path / "usage.json").write_text(json.dumps({"calls": [{"ts": "2026-10-01T00:00:00", "purpose": "x",
+                                                     "model": "m", "input_tokens": 0, "output_tokens": 0,
+                                                     "usd": llm.TOTAL_CAP}], "alerted": []}), encoding="utf-8")
+    import pytest
+    with pytest.raises(llm.BudgetExceeded):
+        llm.call("t", "haiku", "s", "u")

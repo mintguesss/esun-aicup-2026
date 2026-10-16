@@ -36,7 +36,8 @@ STATE = DATA / "state.json"
 TWSE_DAILY = "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"
 TPEX_DAILY = "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes"
 NEWS_URL = "https://api.cnyes.com/media/api/v1/newslist/category/tw_stock"
-FLOW_TOL = 0.015       # 官方 hold 容差 2% NAV,我們只在 1.5% 內宣告 hold
+FLOW_TOL = 0.015
+NARRATE_REBALANCE_MODEL = "sonnet"   # 完整調整日改寫推論用的模型(每 5 個交易日一次)       # 官方 hold 容差 2% NAV,我們只在 1.5% 內宣告 hold
 
 
 def now():
@@ -236,14 +237,17 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
     w = {s: n * close[s] / nav for s, n in hold_sym.items()}
     w[rules.CASH] = float(acct["cash"]) / nav
     # 新聞風險
-    heads, flagged, nusage = {}, {}, None
+    heads, detail, flagged, nusage = {}, {}, {}, None
     watch = set(state.get("sat", {})) | set(F.score.loc[d].dropna().nlargest(30).index) | set(hold_sym)
     if fetch_news:
         try:
-            heads = news.by_stock(news.fetch(), watch)
+            items = news.fetch()
+            heads = news.by_stock(items, watch)
+            detail = news.details(items, news.mops(), watch)
         except Exception as e:
             print(f"[warn] 抓新聞失敗:{e}")
-        flagged, nusage = news.risk_check(heads, F.names, model)
+        flagged, nusage = news.risk_check(detail, F.names, model)
+    n_mops = sum(len(v["mops"]) for v in detail.values())
     n_days = len(state.get("history", []))
     rebalance = not hold_sym or n_days % 5 == 0 or bool(set(flagged) & set(state.get("sat", {})))
     tgt, forced, new_state, info = S.decide(F, d, {"sat": state.get("sat", {})}, w, p,
@@ -266,14 +270,18 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
                         "name": nm, "content_as_of": as_of, **kw})
         return sources[-1]["source_id"]
     fetched = now()
-    s_twse = src("twse", TWSE_DAILY, ts(d), f"TWSE 上市個股日收盤行情({d.date()})", fetched_at=fetched)
-    s_tpex = src("tpex", TPEX_DAILY, ts(d), f"TPEx 上櫃個股日收盤行情({d.date()})", fetched_at=fetched)
+    s_twse = src("twse", TWSE_DAY.format(d.strftime("%Y%m%d")), ts(d), f"TWSE 盤後資訊:上市個股日收盤行情({d.date()})",
+                 fetched_at=fetched)
+    s_tpex = src("tpex", TPEX_DAY.format(d.strftime("%Y/%m/%d").replace("/", "%2F")), ts(d),
+                 f"TPEx 盤後資訊:上櫃個股日收盤行情({d.date()})", fetched_at=fetched)
     s_yf = src("vendor", "https://finance.yahoo.com/quote/0050.TW/history",
                ts(d), f"Yahoo Finance 日K(已還原權息,150 檔 + 0050),計算動能分數、均線與市場環境", fetched_at=fetched)
     s_dp = src("other", "https://esun-ai-challenge.tw", dp["generated_at"],
                dp.get("_note") or f"玉山 AI 競技場資料包(前日結算持股與淨值,as_of {dp.get('as_of_date')})")
-    s_news = src("media", NEWS_URL, fetched, "鉅亨網台股新聞列表(近 3 日,依標註股票代號篩選)",
+    s_news = src("media", NEWS_URL, fetched, "鉅亨網台股新聞(近 3 日標題與內文,依標註股票代號篩選)",
                  fetched_at=fetched) if heads else None
+    s_mops = src("mops", news.MOPS_TW, fetched, "公開資訊觀測站每日重大訊息(上市 t187ap04_L、上櫃 mopsfin_t187ap04_O)",
+                 fetched_at=fetched) if n_mops else None
     px_src = lambda s: s_tpex if s.endswith(".TWO") else s_twse
     # ---------------- L1 observations
     def ob(refs, statement, values, topic=None):
@@ -301,10 +309,11 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
     C = F.C.loc[:d]
     ma50 = C.iloc[-50:].mean()
     o_news = None
-    if heads:
-        o_news = ob([s_news], f"近 3 日新聞涵蓋持股與候選股 {len(heads)} 檔;判定有重大利空:"
-                              + ("、".join(f"{name.get(s, s)} {code(s)}" for s in flagged) if flagged else "無"),
-                    {"stocks_with_news": len(heads), "flagged_count": len(flagged)}, "news")
+    if heads or n_mops:
+        o_news = ob([x for x in (s_news, s_mops) if x],
+                    f"近 3 日新聞涵蓋持股與候選股 {len(heads)} 檔、重大訊息 {n_mops} 則;判定有重大利空:"
+                    + ("、".join(f"{name.get(s, s)} {code(s)}({flagged[s][:40]})" for s in flagged) if flagged else "無"),
+                    {"stocks_with_news": len(heads), "mops_count": n_mops, "flagged_count": len(flagged)}, "news")
     stock_obs = {}
     def stock_ob(s):
         if s in stock_obs:
@@ -427,21 +436,27 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
         "decisions": decs, "no_trade_decisions": nodecs, "orders": orders,
     }
     # LLM 改寫推論文字(只改文字;數字有編造就退回程式版本)
-    from . import narrate
-    wusage = narrate.rewrite(plan_doc, model) if model else None
-    calls = [u for u in (nusage, wusage) if u]
+    # 完整調整日(換股理由最多、最可能被抽檢)用 Sonnet 寫,平常日用 Haiku
+    from . import narrate, review
+    nmodel = (NARRATE_REBALANCE_MODEL if rebalance else model) if model else None
+    wusage = narrate.rewrite(plan_doc, nmodel) if nmodel else None
+    # 送出前自我審查(只產生警告)
+    issues, rusage = review.review(plan_doc, model) if model else ([], None)
+    calls = [u for u in (nusage, wusage, rusage) if u]
+    models = list(dict.fromkeys(u["model"] for u in calls))
     meta = {"model_provider": "anthropic" if calls else "other",
-            "model_version": calls[0]["model"] if calls else "rule-engine (no LLM call today)",
+            "model_version": " + ".join(models)[:60] if calls else "rule-engine (no LLM call today)",
             "run_started_at": t_start, "run_completed_at": now(), "code_version": code_version()}
     if calls:
         meta["tool_use_count"] = len(calls)
-        if wusage:
-            meta["input_tokens"], meta["output_tokens"] = wusage["input_tokens"], wusage["output_tokens"]
+        meta["input_tokens"] = sum(u["input_tokens"] for u in calls)
+        meta["output_tokens"] = sum(u["output_tokens"] for u in calls)
     plan_doc["agent_metadata"] = meta
     summary = {"trade_date": trade_date, "as_of": str(d.date()), "nav": nav, "orders": len(orders),
                "holdings_after": sum(1 for v in lots.values() if v > 0), "cash_after": cash_ratio,
                "flow": flow, "bear": bear, "rebalance": rebalance, "flagged": flagged, "changes": changes,
-               "missing_px": missing_px, "new_state": new_state, "lots": lots, "close": close}
+               "missing_px": missing_px, "new_state": new_state, "lots": lots, "close": close,
+               "review": issues, "llm_usd": round(sum(u["usd"] for u in calls), 5)}
     return plan_doc, summary
 
 
@@ -639,6 +654,10 @@ def main(argv=None):
         print("❌ 檢核沒過,不要上傳:\n  " + "\n  ".join(errs + perrs))
         raise RuntimeError("D-Plan 檢核沒過:" + ";".join(errs + perrs)[:300])
     print(f"✓ 檢核通過 → {f}")
+    for i in sm.get("review", []):
+        print(f"[審查 {i.get('severity', '?')}] {i.get('where', '')}:{i['problem']}")
+    if sm.get("llm_usd"):
+        print(f"今天 LLM 花費 ${sm['llm_usd']}")
     if "--commit" in args:
         if state.get("history") and state["history"][-1]["trade_date"] == dp["trade_date"]:
             state["history"].pop()

@@ -9,7 +9,6 @@
 import json
 import re
 
-from . import report
 
 SYSTEM = """你是台股主動型 ETF「主動台股動能精選」的基金經理人助理,負責把量化 Agent 的決策紀錄改寫成清楚、專業的繁體中文說明。
 
@@ -57,7 +56,7 @@ def _valid(text, ok, lo, hi):
     return all(n in ok or n.lstrip("-") in ok for n in _nums(text))
 
 
-def rewrite(doc, model="haiku", effort="low"):
+def rewrite(doc, model="haiku", effort="low", purpose="narrate"):
     """就地改寫 doc 的文字欄位;回傳用量 dict(沒用到 LLM 時為 None)。"""
     if not model:
         return None
@@ -70,15 +69,8 @@ def rewrite(doc, model="haiku", effort="low"):
                        for i in doc["inferences"]},
     }
     try:
-        import anthropic
-        client = anthropic.Anthropic()
-        r = client.messages.create(
-            model=report.MODELS.get(model, model), max_tokens=16000, system=SYSTEM,
-            output_config={"effort": effort},
-            messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}])
-        if r.stop_reason == "refusal":
-            raise RuntimeError("refusal")
-        text = "".join(b.text for b in r.content if b.type == "text")
+        from . import llm
+        text, u = llm.call(purpose, model, SYSTEM, json.dumps(payload, ensure_ascii=False), effort=effort)
         out = json.loads(text[text.index("{"): text.rindex("}") + 1])
     except Exception as e:
         print(f"[warn] LLM 改寫失敗,用程式產生的文字:{type(e).__name__}: {e}")
@@ -100,9 +92,6 @@ def rewrite(doc, model="haiku", effort="low"):
             rejected += 1
         if "counter_evidence" in new and (new["counter_evidence"] is None or _valid(new["counter_evidence"], ok, 1, 500)):
             i["counter_evidence"] = new["counter_evidence"]
-    pin, pout = report.PRICE.get(model, (0, 0))
-    usage = {"model": r.model, "input_tokens": r.usage.input_tokens, "output_tokens": r.usage.output_tokens,
-             "usd": round((r.usage.input_tokens * pin + r.usage.output_tokens * pout) / 1e6, 5),
-             "kept": kept, "rejected": rejected}
+    usage = {**u, "kept": kept, "rejected": rejected}
     print(f"LLM 改寫:採用 {kept} 欄、退回 {rejected} 欄(含編造數字或長度不符),約 ${usage['usd']}")
     return usage

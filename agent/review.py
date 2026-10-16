@@ -1,0 +1,47 @@
+"""送出前的自我審查:讓 LLM 以「主辦方抽檢員」的角度挑 D-Plan 的毛病(只產生警告,不擋繳交)。
+
+規則檢查器(dplan.check / post_trade_check)抓得到格式、數字、規則;這裡抓的是文字層面的問題:
+推論和事實矛盾、和公開說明書宣告的理念不一致、出場理由前後不一、市場判斷和委託方向說不通等。
+"""
+import json
+
+from . import prospectus
+
+SYSTEM = """你是「AI CUP 玉山 Agent 基金經理人」比賽的抽檢員,負責找出參賽隊伍 D-Plan(每日決策報告)的問題。
+主辦方會抽檢:①交易決策與推論是否一致 ②決策是否符合該隊公開說明書宣告的投資主題與理念 ③推論是否只根據列出的事實。
+
+請檢查輸入的 D-Plan,找出:
+- 推論(inferences)的文字和它引用的事實(observations)矛盾,或使用了事實裡沒有的資訊
+- 決策動作(BUY/ADD/TRIM/SELL_ALL/續抱)和推論結論不一致
+- 決策明顯偏離公開說明書的主題或理念
+- market_view 的判斷和當天的委託方向說不通
+
+不要挑格式、編號、數字精度、文風的毛病(另有程式檢查)。沒有問題就回空陣列。
+只輸出 JSON:{"issues": [{"severity": "high" 或 "low", "where": "I3 或 D2 或 market_view", "problem": "一句話"}]}"""
+
+
+def review(doc, model="haiku"):
+    """回傳 (問題 list, 用量);沒有 LLM 或失敗時回 ([], None)。"""
+    if not model:
+        return [], None
+    name, theme, idea = prospectus.content()
+    compact = {
+        "公開說明書": {"名稱": name, "主題": theme, "理念": idea},
+        "observations": {o["obs_id"]: o["statement"] for o in doc["observations"]},
+        "market_view": {k: doc["market_view"][k] for k in ("logic", "regime", "stance", "posture", "counter_evidence")},
+        "inferences": {i["inf_id"]: {"refs": i["premise_refs"], "logic": i["logic"], "conclusion": i.get("conclusion")}
+                       for i in doc["inferences"]},
+        "decisions": [{k: d[k] for k in ("decision_id", "ticker", "action", "target_weight", "inference_refs")}
+                      for d in doc["decisions"]],
+        "no_trade_decisions": [{k: n[k] for k in ("ticker", "reason_refs")} for n in doc["no_trade_decisions"]],
+        "orders": [{k: o[k] for k in ("ticker", "side", "shares", "decision_ref")} for o in doc["orders"]],
+    }
+    try:
+        from . import llm
+        text, u = llm.call("review", model, SYSTEM, json.dumps(compact, ensure_ascii=False), max_tokens=8000)
+        issues = json.loads(text[text.index("{"): text.rindex("}") + 1]).get("issues", [])
+        issues = [i for i in issues if isinstance(i, dict) and i.get("problem")]
+        return issues, u
+    except Exception as e:
+        print(f"[warn] 自我審查沒做:{type(e).__name__}: {e}")
+        return [], None
