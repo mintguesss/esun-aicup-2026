@@ -57,3 +57,5 @@ Get-ScheduledTask -TaskName "AICUP-*" | ForEach-Object {
 if (-not (Select-String -Path (Join-Path $root ".env") -Pattern "^AICUP_NTFY_TOPIC=\S" -Quiet -ErrorAction SilentlyContinue)) {
     Write-Warning "AICUP_NTFY_TOPIC is not set in .env: phone notifications will not work (copy .env.example to .env and fill it in)"
 }
+Write-Host ""
+Write-Host "Reminder: tasks were re-created. Double-click scriptsun_without_login.bat again so they run even when nobody is logged on."
