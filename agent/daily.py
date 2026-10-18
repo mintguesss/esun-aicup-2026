@@ -243,6 +243,82 @@ def health_job():
     print(msg)
 
 
+def _today_portfolio(today=None):
+    """今天(成交日)的組合:{4 碼代號: 股數}。正式比賽用最新一份 run.json 的目標張數;演練期間用演練帳戶 + 今天要成交的單。"""
+    today = today or str(date.today())
+    runs = sorted((ROOT / "out").glob("20*/run.json"))
+    for f in reversed(runs):
+        r = json.loads(f.read_text(encoding="utf-8"))
+        if r.get("trade_date") <= today:
+            return {s.split(".")[0]: n * 1000 for s, n in r["lots"].items() if n}, f"正式組合(D-Plan {r['trade_date']})"
+    st_file = ROOT / "data" / "rehearsal.json"
+    if st_file.exists():
+        st = json.loads(st_file.read_text(encoding="utf-8"))
+        sh = {c: n for c, n in st["shares"].items() if n > 0}
+        pend = st.get("pending") or {}
+        if pend.get("trade_date") == today:
+            for o in pend["orders"]:
+                sh[o["ticker"]] = sh.get(o["ticker"], 0) + (o["shares"] if o["side"] == "BUY" else -o["shares"])
+        sh = {c: n for c, n in sh.items() if n > 0}
+        if sh:
+            return sh, "演練組合"
+    return {}, None
+
+
+def _mis_quotes(codes):
+    """證交所 MIS 即時報價:{代號: (現價, 昨收)}。上市 tse_、上櫃 otc_,一次查 20 檔。"""
+    from . import universe
+    from .lib.data import parse_twse
+    otc = {r["symbol"].split(".")[0] for r in universe.load() if r["symbol"].endswith(".TWO")}
+    out = {}
+    codes = list(codes)
+    for i in range(0, len(codes), 20):
+        ch = "|".join(f"{'otc' if c in otc else 'tse'}_{c.lower()}.tw" for c in codes[i:i + 20])
+        req = urllib.request.Request("https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=" + ch,
+                                     headers={"User-Agent": "Mozilla/5.0"})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                arr = json.loads(r.read().decode("utf-8")).get("msgArray") or []
+        except Exception as e:
+            print(f"[warn] 即時報價失敗:{e}")
+            continue
+        for it in arr:
+            bar = parse_twse(it)
+            y = bar.get("prev_close") if bar else None
+            if bar and y:
+                out[it.get("c")] = (bar["Close"], y)
+    return out
+
+
+def open_job(today=None, dry=False):
+    """開盤通知(交易日 09:10):組合今天的即時漲跌、和 0050 比,順便確認家裡電腦在動。"""
+    from . import universe
+    names = {r["symbol"].split(".")[0]: r["name"] for r in universe.load()}
+    port, label = _today_portfolio(today)
+    q = _mis_quotes(list(port) + ["0050"])
+    now = datetime.now()
+    lines = [f"{now:%m/%d %H:%M} 開盤了,家裡電腦正常運作。"]
+    if port and q:
+        cur = sum(n * q[c][0] for c, n in port.items() if c in q)
+        prev = sum(n * q[c][1] for c, n in port.items() if c in q)
+        moves = sorted(((q[c][0] / q[c][1] - 1, c) for c in port if c in q), reverse=True)
+        b = q.get("0050")
+        lines.append(f"{label}即時 {cur / prev - 1:+.2%}" + (f"(0050 {b[0] / b[1] - 1:+.2%})" if b else ""))
+        if moves:
+            lines.append("漲最多:" + "、".join(f"{names.get(c, c)} {m:+.1%}" for m, c in moves[:3]))
+            lines.append("跌最多:" + "、".join(f"{names.get(c, c)} {m:+.1%}" for m, c in moves[-3:][::-1]))
+        if len(q) - (1 if b else 0) < len(port):
+            lines.append(f"(有 {len(port) - len(q) + (1 if b else 0)} 檔還沒有成交價)")
+    elif not port:
+        lines.append("目前沒有持股(還沒開始建倉)。")
+    else:
+        lines.append("⚠ 抓不到即時報價,可能是證交所網站暫時忙碌。")
+    msg = "\n".join(lines)
+    if not dry:
+        push(msg, "AI CUP 開盤")
+    print(msg)
+
+
 def summary(r, mode):
     lines = [f"{mode} {r['date']}:淨值 {r['nav']:,.0f}",
              f"持股 {r['holdings']} 檔、現金 {r['cash']:.1%}、{r['orders']} 筆交易" + ("、修正期" if r["bear"] else "")]
@@ -266,6 +342,8 @@ def main():
         return inbox_job()
     if "--health" in args:
         return health_job()
+    if "--open" in args:
+        return open_job()
     if "--rehearsal" in args:
         from . import rehearsal
         try:

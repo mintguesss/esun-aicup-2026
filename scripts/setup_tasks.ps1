@@ -41,6 +41,11 @@ Add-Task "AICUP-dplan" "--dplan" @($e, $m)
 # Strategy PDF to the phone/tablet on the first upload day (10/21), again on 10/24
 Add-Task "AICUP-pdf-push" "--push-prospectus" @((Once "2026-10-21T07:30:00"), (Once "2026-10-24T09:00:00"))
 
+# Market open: portfolio's live move vs 0050, proves the computer is alive (Mon-Fri 09:10)
+$o = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At "2026-10-19T09:10:00"
+$o.EndBoundary = "2026-11-28T00:00:00"
+Add-Task "AICUP-open" "--open" @($o)
+
 # Heartbeat: "computer OK" push every evening before the submission window (Sun-Thu 18:45)
 $h = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday,Monday,Tuesday,Wednesday,Thursday -At "2026-10-19T18:45:00"
 $h.EndBoundary = "2026-11-28T00:00:00"
