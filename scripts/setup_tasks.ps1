@@ -37,6 +37,15 @@ $m = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thurs
 $e.EndBoundary = "2026-11-28T00:00:00"; $m.EndBoundary = "2026-11-28T00:00:00"
 Add-Task "AICUP-dplan" "--dplan" @($e, $m)
 
+# Strategy PDF to the phone/tablet on the first upload day (10/21), again on 10/24
+Add-Task "AICUP-pdf-push" "--push-prospectus" @((Once "2026-10-21T07:30:00"), (Once "2026-10-24T09:00:00"))
+
+# Inbox: a DataPack shared from the tablet to the ntfy "<topic>-in" channel (every 10 min, 19:00 -> 08:50)
+$i = New-ScheduledTaskTrigger -Daily -At "2026-10-25T19:00:00"
+$i.Repetition = (New-ScheduledTaskTrigger -Once -At "2026-10-25T19:00:00" -RepetitionInterval (New-TimeSpan -Minutes 10) -RepetitionDuration (New-TimeSpan -Hours 13 -Minutes 50)).Repetition
+$i.EndBoundary = "2026-11-28T00:00:00"
+Add-Task "AICUP-inbox" "--inbox" @($i)
+
 Get-ScheduledTask -TaskName "AICUP-*" | ForEach-Object {
     "{0,-18} next {1}" -f $_.TaskName, ($_ | Get-ScheduledTaskInfo).NextRunTime
 }

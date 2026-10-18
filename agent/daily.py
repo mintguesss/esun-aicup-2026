@@ -217,6 +217,12 @@ def main():
         return dplan_job()
     if "--inbox" in args:
         return inbox_job()
+    if "--push-prospectus" in args:
+        f = next((ROOT / "docs").glob("ETF投資策略說明文件_主動*.pdf"))
+        ok = push_file(f, "ETF 投資策略說明文件(PDF)。登入玉山 AI 競技場 →「文件繳交」→「上傳說明文件」選這個檔案。"
+                          "開放到 10/26,可以重新上傳覆蓋。", "AI CUP 請上傳策略說明文件")
+        print("推播", "成功" if ok else "失敗", f.name)
+        return
     if "--day1-build" in args or "--day1-push" in args:
         return day1_job(send_file="--day1-push" in args)
     if datetime.now().hour < 15:
