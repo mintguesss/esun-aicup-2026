@@ -196,6 +196,53 @@ def inbox_job():
         print("收件頻道沒有新的資料包")
 
 
+def health_job():
+    """每天報平安:家裡電腦自我檢查後推播「電腦正常」。人不在電腦前時,19:00 還沒收到這則就代表電腦或網路出問題。"""
+    import shutil
+    import subprocess
+    from datetime import timedelta
+    ok, bad = [], []
+    now = datetime.now()
+    # 網路 + 推播
+    try:
+        urllib.request.urlopen("https://ntfy.sh/v1/health", timeout=20).close()
+        ok.append("網路")
+    except Exception as e:
+        bad.append(f"網路異常({type(e).__name__})")
+    # 今天的收盤資料(交易所盤後資料是否已更新)
+    try:
+        from . import dplan
+        c = dplan.official_closes(now.date())
+        n = sum(1 for v in c.values() if v[1] == str(now.date()))
+        if now.weekday() < 5:
+            (ok if n > 500 else bad).append(f"今天收盤資料 {n} 檔" if n > 500 else f"今天收盤資料還沒更新({n} 檔)")
+    except Exception as e:
+        bad.append(f"收盤資料讀取失敗({type(e).__name__})")
+    # 排程
+    try:
+        r = subprocess.run(["schtasks", "/Query", "/TN", "AICUP-inbox", "/FO", "CSV", "/NH"], capture_output=True,
+                           text=True, encoding="mbcs", errors="replace", timeout=30)
+        (ok if r.returncode == 0 and "Disabled" not in r.stdout and "已停用" not in r.stdout else bad).append(
+            "收件排程" if r.returncode == 0 else "收件排程不存在")
+    except Exception as e:
+        bad.append(f"排程查詢失敗({type(e).__name__})")
+    # 硬碟、LLM 額度
+    free = shutil.disk_usage(ROOT).free / 1e9
+    (ok if free > 2 else bad).append(f"硬碟剩 {free:.0f} GB")
+    from . import llm
+    left = llm.TOTAL_CAP - llm.spent()
+    (ok if left > 0.3 else bad).append(f"LLM 額度剩 ${left:.2f}")
+    # 最近一次 D-Plan
+    plans = sorted((ROOT / "out").glob("20*/D-Plan_*.json"))
+    last = plans[-1].parent.name if plans else "還沒有"
+    title = "AI CUP 電腦正常" if not bad else "AI CUP 電腦有狀況"
+    msg = (f"{now:%m/%d %H:%M} 家裡電腦{'正常' if not bad else '有狀況'}。\n"
+           + ("⚠ " + ";".join(bad) + "\n" if bad else "")
+           + "✓ " + "、".join(ok) + f"\n最近一次 D-Plan:{last}。19:00 後下載資料包分享到收件頻道即可。")
+    push(msg, title)
+    print(msg)
+
+
 def summary(r, mode):
     lines = [f"{mode} {r['date']}:淨值 {r['nav']:,.0f}",
              f"持股 {r['holdings']} 檔、現金 {r['cash']:.1%}、{r['orders']} 筆交易" + ("、修正期" if r["bear"] else "")]
@@ -217,6 +264,8 @@ def main():
         return dplan_job()
     if "--inbox" in args:
         return inbox_job()
+    if "--health" in args:
+        return health_job()
     if "--push-prospectus" in args:
         f = next((ROOT / "docs").glob("ETF投資策略說明文件_主動*.pdf"))
         ok = push_file(f, "ETF 投資策略說明文件(PDF)。登入玉山 AI 競技場 →「文件繳交」→「上傳說明文件」選這個檔案。"
