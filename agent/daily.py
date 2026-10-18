@@ -266,6 +266,16 @@ def main():
         return inbox_job()
     if "--health" in args:
         return health_job()
+    if "--rehearsal" in args:
+        from . import rehearsal
+        try:
+            return rehearsal.run()
+        except Exception:
+            err = traceback.format_exc()
+            LOGS.mkdir(exist_ok=True)
+            (LOGS / f"rehearsal_{date.today()}.log").write_text(err, encoding="utf-8")
+            push("演練失敗:" + err.strip().splitlines()[-1][:300], "AI CUP 演練失敗")
+            raise
     if "--push-prospectus" in args:
         f = next((ROOT / "docs").glob("ETF投資策略說明文件_主動*.pdf"))
         ok = push_file(f, "ETF 投資策略說明文件(PDF)。登入玉山 AI 競技場 →「文件繳交」→「上傳說明文件」選這個檔案。"

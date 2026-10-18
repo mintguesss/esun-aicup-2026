@@ -22,10 +22,11 @@ function Once($at) {
     return $t
 }
 
-# Paper trading before the competition (Mon-Fri 18:30, until 10/23)
-$t = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At "18:30"
+# Rehearsal before the competition: settle at real VWAP, full D-Plan flow (Mon-Fri 19:45, 10/19 - 10/23)
+$t = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At "2026-10-19T19:45:00"
 $t.EndBoundary = "2026-10-24T00:00:00"
-Add-Task "AICUP-daily" $null @($t)
+Add-Task "AICUP-rehearsal" "--rehearsal" @($t)
+Unregister-ScheduledTask -TaskName "AICUP-daily" -Confirm:$false -ErrorAction SilentlyContinue
 
 # Day 1: build the D-Plan early, then push the file to the phone
 Add-Task "AICUP-day1-build" "--day1-build" @((Once "2026-10-23T20:30:00"), (Once "2026-10-24T10:00:00"))
@@ -58,4 +59,5 @@ if (-not (Select-String -Path (Join-Path $root ".env") -Pattern "^AICUP_NTFY_TOP
     Write-Warning "AICUP_NTFY_TOPIC is not set in .env: phone notifications will not work (copy .env.example to .env and fill it in)"
 }
 Write-Host ""
-Write-Host "Reminder: tasks were re-created. Double-click scriptsun_without_login.bat again so they run even when nobody is logged on."
+Write-Host "Reminder: tasks were re-created. Double-click scripts
+un_without_login.bat again so they run even when nobody is logged on."

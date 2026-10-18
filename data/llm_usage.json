@@ -79,6 +79,30 @@
    "input_tokens": 7904,
    "output_tokens": 2432,
    "usd": 0.002006
+  },
+  {
+   "ts": "2026-10-18T21:52:46",
+   "purpose": "news",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 4050,
+   "output_tokens": 137,
+   "usd": 0.000474
+  },
+  {
+   "ts": "2026-10-18T21:52:58",
+   "purpose": "narrate",
+   "model": "claude-sonnet-5-5",
+   "input_tokens": 7076,
+   "output_tokens": 2402,
+   "usd": 0.038172
+  },
+  {
+   "ts": "2026-10-18T21:53:08",
+   "purpose": "review",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 8772,
+   "output_tokens": 2112,
+   "usd": 0.001933
   }
  ],
  "alerted": []

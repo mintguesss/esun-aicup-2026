@@ -1,0 +1,251 @@
+{
+ "cash": 1000000000,
+ "shares": {},
+ "sat": {},
+ "history": [],
+ "pending": {
+  "trade_date": "2026-10-19",
+  "orders": [
+   {
+    "ticker": "2615",
+    "side": "BUY",
+    "shares": 571000,
+    "decision_ref": "D1",
+    "derivation_detail": "floor(0.06994873×1,000,000,000/122.5/1000)×1000=571,000;現持 0 → BUY 571,000"
+   },
+   {
+    "ticker": "6505",
+    "side": "BUY",
+    "shares": 571000,
+    "decision_ref": "D2",
+    "derivation_detail": "floor(0.06994873×1,000,000,000/122.5/1000)×1000=571,000;現持 0 → BUY 571,000"
+   },
+   {
+    "ticker": "2609",
+    "side": "BUY",
+    "shares": 1081000,
+    "decision_ref": "D3",
+    "derivation_detail": "floor(0.06994135×1,000,000,000/64.7/1000)×1000=1,081,000;現持 0 → BUY 1,081,000"
+   },
+   {
+    "ticker": "2347",
+    "side": "BUY",
+    "shares": 679000,
+    "decision_ref": "D4",
+    "derivation_detail": "floor(0.06993803×1,000,000,000/103.0/1000)×1000=679,000;現持 0 → BUY 679,000"
+   },
+   {
+    "ticker": "4938",
+    "side": "BUY",
+    "shares": 685000,
+    "decision_ref": "D5",
+    "derivation_detail": "floor(0.06987102×1,000,000,000/102.0/1000)×1000=685,000;現持 0 → BUY 685,000"
+   },
+   {
+    "ticker": "1815",
+    "side": "BUY",
+    "shares": 499000,
+    "decision_ref": "D6",
+    "derivation_detail": "floor(0.0698614×1,000,000,000/140.0/1000)×1000=499,000;現持 0 → BUY 499,000"
+   },
+   {
+    "ticker": "2603",
+    "side": "BUY",
+    "shares": 263000,
+    "decision_ref": "D7",
+    "derivation_detail": "floor(0.06982916×1,000,000,000/265.5/1000)×1000=263,000;現持 0 → BUY 263,000"
+   },
+   {
+    "ticker": "3037",
+    "side": "BUY",
+    "shares": 64000,
+    "decision_ref": "D8",
+    "derivation_detail": "floor(0.0697709×1,000,000,000/1090.0/1000)×1000=64,000;現持 0 → BUY 64,000"
+   },
+   {
+    "ticker": "1303",
+    "side": "BUY",
+    "shares": 227000,
+    "decision_ref": "D9",
+    "derivation_detail": "floor(0.06969207×1,000,000,000/307.0/1000)×1000=227,000;現持 0 → BUY 227,000"
+   },
+   {
+    "ticker": "3044",
+    "side": "BUY",
+    "shares": 119000,
+    "decision_ref": "D10",
+    "derivation_detail": "floor(0.06950184×1,000,000,000/584.0/1000)×1000=119,000;現持 0 → BUY 119,000"
+   },
+   {
+    "ticker": "6274",
+    "side": "BUY",
+    "shares": 43000,
+    "decision_ref": "D11",
+    "derivation_detail": "floor(0.06946115×1,000,000,000/1615.0/1000)×1000=43,000;現持 0 → BUY 43,000"
+   },
+   {
+    "ticker": "6187",
+    "side": "BUY",
+    "shares": 49000,
+    "decision_ref": "D12",
+    "derivation_detail": "floor(0.0691041×1,000,000,000/1410.0/1000)×1000=49,000;現持 0 → BUY 49,000"
+   },
+   {
+    "ticker": "3653",
+    "side": "BUY",
+    "shares": 10000,
+    "decision_ref": "D13",
+    "derivation_detail": "floor(0.0673673×1,000,000,000/6730.0/1000)×1000=10,000;現持 0 → BUY 10,000"
+   },
+   {
+    "ticker": "6510",
+    "side": "BUY",
+    "shares": 1000,
+    "decision_ref": "D14",
+    "derivation_detail": "floor(0.0031512×1,000,000,000/3120.0/1000)×1000=1,000;現持 0 → BUY 1,000"
+   },
+   {
+    "ticker": "1326",
+    "side": "BUY",
+    "shares": 37000,
+    "decision_ref": "D15",
+    "derivation_detail": "floor(0.00291269×1,000,000,000/78.7/1000)×1000=37,000;現持 0 → BUY 37,000"
+   },
+   {
+    "ticker": "3034",
+    "side": "BUY",
+    "shares": 5000,
+    "decision_ref": "D16",
+    "derivation_detail": "floor(0.00289077×1,000,000,000/577.0/1000)×1000=5,000;現持 0 → BUY 5,000"
+   },
+   {
+    "ticker": "1802",
+    "side": "BUY",
+    "shares": 43000,
+    "decision_ref": "D17",
+    "derivation_detail": "floor(0.00287737×1,000,000,000/66.9/1000)×1000=43,000;現持 0 → BUY 43,000"
+   },
+   {
+    "ticker": "2376",
+    "side": "BUY",
+    "shares": 8000,
+    "decision_ref": "D18",
+    "derivation_detail": "floor(0.00286358×1,000,000,000/357.5/1000)×1000=8,000;現持 0 → BUY 8,000"
+   },
+   {
+    "ticker": "3264",
+    "side": "BUY",
+    "shares": 11000,
+    "decision_ref": "D19",
+    "derivation_detail": "floor(0.00284608×1,000,000,000/258.5/1000)×1000=11,000;現持 0 → BUY 11,000"
+   },
+   {
+    "ticker": "3189",
+    "side": "BUY",
+    "shares": 2000,
+    "decision_ref": "D20",
+    "derivation_detail": "floor(0.00201×1,000,000,000/1000.0/1000)×1000=2,000;現持 0 → BUY 2,000"
+   }
+  ],
+  "sat": {
+   "3653.TW": {
+    "entry": 6730.0,
+    "day": 2430,
+    "kind": "mom"
+   },
+   "2615.TW": {
+    "entry": 122.5,
+    "day": 2430,
+    "kind": "mom"
+   },
+   "1815.TWO": {
+    "entry": 140.0,
+    "day": 2430,
+    "kind": "mom"
+   },
+   "6187.TWO": {
+    "entry": 1410.0,
+    "day": 2430,
+    "kind": "mom"
+   },
+   "1303.TW": {
+    "entry": 307.0,
+    "day": 2430,
+    "kind": "mom"
+   },
+   "6505.TW": {
+    "entry": 122.5,
+    "day": 2430,
+    "kind": "mom"
+   },
+   "2603.TW": {
+    "entry": 265.5,
+    "day": 2430,
+    "kind": "mom"
+   },
+   "4938.TW": {
+    "entry": 102.0,
+    "day": 2430,
+    "kind": "mom"
+   },
+   "3044.TW": {
+    "entry": 584.0,
+    "day": 2430,
+    "kind": "mom"
+   },
+   "2609.TW": {
+    "entry": 64.69999694824219,
+    "day": 2430,
+    "kind": "mom"
+   },
+   "3037.TW": {
+    "entry": 1090.0,
+    "day": 2430,
+    "kind": "mom"
+   },
+   "2347.TW": {
+    "entry": 103.0,
+    "day": 2430,
+    "kind": "mom"
+   },
+   "6274.TWO": {
+    "entry": 1615.0,
+    "day": 2430,
+    "kind": "mom"
+   }
+  }
+ },
+ "nav": {},
+ "log": [
+  {
+   "date": "2026-10-16",
+   "nav": 1000000000,
+   "next": "2026-10-19",
+   "orders": 20,
+   "errors": [],
+   "review": [
+    {
+     "severity": "high",
+     "where": "D1-D13",
+     "problem": "前13名應依規則合計94%等權重(每檔約7.23%),但實際權重約6.7%至7.0%不等,合計約90.4%,與完整規則不符。"
+    },
+    {
+     "severity": "low",
+     "where": "I11",
+     "problem": "推論寫「結論為新建倉約6.9%」,但未說明為何不採等權重7%,與I1至I10的7.0%不一致。"
+    },
+    {
+     "severity": "low",
+     "where": "I12",
+     "problem": "推論寫「新建倉約6.9%」,未依據任何事實說明權重低於其他前13名。"
+    },
+    {
+     "severity": "low",
+     "where": "I13",
+     "problem": "推論寫「新建倉約6.7%」,未引用任何事實解釋為何排名第1的健策權重最低,與等權重規則矛盾。"
+    }
+   ],
+   "llm_usd": 0.04058
+  }
+ ]
+}

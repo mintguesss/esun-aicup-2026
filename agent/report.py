@@ -41,7 +41,8 @@ def strategy_text(p):
             f"其後名次各以約 {p.fill_w:.1%} 小部位補足至 20 檔;"
             f"跌破 {p.trail_ma} 日線、排名掉出前 {p.sat_keep_rank} 或從進場價跌 {-p.stop:.0%} 出場;"
             + (f"修正期衛星降到 {p.sat_w_bear:.0%},其餘轉現金;" if p.regime else "")
-            + "新聞出現重大利空的股票不買、已持有的出場;每 5 個交易日調整一次,單檔漲到 9% 就減碼。")
+            + "新聞出現重大利空的股票不買、已持有的出場;每 5 個交易日調整一次,單檔漲到 9% 就減碼;"
+            f"第一天從全現金建倉時多留約 {p.cash_min_first:.0%} 現金(成交價為當日均價,避免現金不足),之後的調整日補足。")
 
 
 def facts(F, d, tgt, info, bench, od, nav, prices, p):
