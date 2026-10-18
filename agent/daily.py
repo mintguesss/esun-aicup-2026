@@ -134,6 +134,68 @@ def day1_job(send_file):
     print("附件推播", "成功" if ok else "失敗", f)
 
 
+def inbox_topic():
+    t = os.environ.get("AICUP_NTFY_TOPIC")
+    return f"{t}-in" if t else None
+
+
+def inbox_job():
+    """收件頻道:人不在電腦前用平板下載資料包,分享到 ntfy 的「<推播頻道>-in」;這裡每 10 分鐘檢查一次,
+    收到新的資料包就存進 inbox/,接著照常產生 D-Plan(dplan_job 會把 D-Plan 檔案推回手機/平板)。"""
+    import urllib.parse
+    topic = inbox_topic()
+    if not topic:
+        print("[warn] 沒有設定 AICUP_NTFY_TOPIC,收件頻道停用")
+        return
+    mark = ROOT / "data" / "inbox_since.txt"
+    since = mark.read_text(encoding="utf-8").strip() if mark.exists() else "12h"
+    url = f"https://ntfy.sh/{topic}/json?poll=1&since={urllib.parse.quote(since)}"
+    try:
+        with urllib.request.urlopen(url, timeout=30) as r:
+            lines = r.read().decode("utf-8").splitlines()
+    except Exception as e:
+        print(f"[warn] 收件頻道讀取失敗:{e}")
+        return
+    from . import dplan
+    team = dplan.team_id()
+    got, last_id = [], None
+    for ln in lines:
+        try:
+            m = json.loads(ln)
+        except ValueError:
+            continue
+        if m.get("event") != "message":
+            continue
+        last_id = m.get("id") or last_id
+        att = m.get("attachment") or {}
+        if not att.get("url"):
+            continue
+        try:
+            with urllib.request.urlopen(att["url"], timeout=60) as r:
+                raw = r.read()
+            j = json.loads(raw.decode("utf-8-sig"))
+        except Exception as e:
+            push(f"收件頻道收到檔案「{att.get('name', '')}」,但不是可讀的 JSON:{type(e).__name__}。請傳競技場下載的資料包。",
+                 "AI CUP 收件失敗")
+            continue
+        if j.get("doc_type") != "DataPack" or j.get("team_id") != team:
+            push(f"收到的檔案不是我們隊({team})的資料包(doc_type={j.get('doc_type')}, team={j.get('team_id')}),已略過。",
+                 "AI CUP 收件失敗")
+            continue
+        (ROOT / "inbox").mkdir(exist_ok=True)
+        dst = ROOT / "inbox" / f"DataPack_{team}_{j['trade_date']}_{j.get('generated_at', '').replace(':', '')[:19]}.json"
+        dst.write_bytes(raw)
+        got.append(j["trade_date"])
+    if last_id:
+        mark.write_text(last_id, encoding="utf-8")
+    if got:
+        print(f"收到資料包:{got}")
+        push(f"已收到 {got[-1]} 的資料包,正在產生 D-Plan(約 3~5 分鐘後推回檔案)。", "AI CUP 已收到資料包")
+        dplan_job()
+    else:
+        print("收件頻道沒有新的資料包")
+
+
 def summary(r, mode):
     lines = [f"{mode} {r['date']}:淨值 {r['nav']:,.0f}",
              f"持股 {r['holdings']} 檔、現金 {r['cash']:.1%}、{r['orders']} 筆交易" + ("、修正期" if r["bear"] else "")]
@@ -153,6 +215,8 @@ def main():
         return
     if "--dplan" in args:
         return dplan_job()
+    if "--inbox" in args:
+        return inbox_job()
     if "--day1-build" in args or "--day1-push" in args:
         return day1_job(send_file="--day1-push" in args)
     if datetime.now().hour < 15:
@@ -267,7 +331,8 @@ def dplan_job():
         lines.append(f"LLM 今天 ${sm.get('llm_usd', 0):.3f},累計 ${llm.spent():.2f} / 上限 ${llm.TOTAL_CAP}")
         msg = "\n".join(lines)
         backup(f"D-Plan {j['trade_date']}")
-        push(msg, "AI CUP 請上傳 D-Plan")
+        if not push_file(out, msg, "AI CUP 請上傳 D-Plan"):
+            push(msg, "AI CUP 請上傳 D-Plan")
         print(buf.getvalue() + "\n" + msg)
         # 上一週結束了就補寫週報(失敗不影響繳交)
         try:
