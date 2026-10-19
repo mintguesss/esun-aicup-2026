@@ -372,6 +372,7 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
             plan.append((s, "ADD" if new > cur else "TRIM", new))
     if len(obs) + len(plan) > 100 or len(plan) > 60:
         raise RuntimeError(f"檔數太多({len(plan)}),超過 D-Plan 上限")
+    left_days = 5 - n_days % 5
     def role(s):
         if s in sat_now:
             return "sat"
@@ -380,6 +381,7 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
         o = stock_ob(s)
         refs = [o, o_mkt] + ([o_news] if o_news and s in flagged else [])
         r = role(s)
+        cv = obs[int(o[1:]) - 1]["values"]
         why = changes.get(s, "")
         nw = weight_for(new, close[s], nav) if new else 0.0        # 和 decision 的 target_weight 一致
         if s in flagged:
@@ -388,19 +390,30 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
         elif r == "sat" and action == "BUY":
             logic = (f"{name.get(s, s)} 選股分數排名第 {int(rank.get(s, 0))} 名({S.describe(p)}的綜合排名),"
                      f"收盤在 50 日均線之上,屬非金融股,符合本 ETF「持有選股分數前 {p.n_sat} 名」的進場條件 → 新建倉約 {nw:.1%}")
+        elif r == "sat" and not rebalance:
+            # 平常日只檢查停損與上限;排名、均線留到調整日(照實寫出目前的排名與均線,不宣稱符合)
+            rk = f"選股分數排名第 {int(rank[s])} 名" if s in rank else "目前不在選股排名內"
+            gain = close[s] / sat_now[s]["entry"] - 1 if sat_now[s].get("entry") else None
+            logic = (f"今日非調整日(本 ETF 每 5 個交易日完整調整一次,{left_days} 個交易日後),依規則平常日只檢查 "
+                     f"{-p.stop:.0%} 停損與單檔上限;{name.get(s, s)} "
+                     + (f"相對進場價 {gain:+.1%}、" if gain is not None else "")
+                     + f"未觸及停損,權重未超標;目前{rk}、相對 {p.trail_ma} 日均線 {cv.get('vs_ma50_pct', 0):+.1f}%,"
+                     f"排名與均線出場條件於下次調整日重新檢查"
+                     + (f";{why}" if why else "") + (f" → 調整至約 {nw:.1%}" if action else " → 維持部位"))
         elif r == "sat":
             logic = (f"{name.get(s, s)} 選股分數排名第 {int(rank.get(s, 0)) if s in rank else '—'} 名,仍在前 {p.sat_keep_rank} 名內、"
                      f"收盤高於 {p.trail_ma} 日均線、未觸及 {-p.stop:.0%} 停損,符合續抱條件"
                      + (f";{why}" if why else "") + (f" → 調整至約 {nw:.1%}" if action else " → 維持部位"))
         elif r == "fill":
-            rk = f"選股分數排名第 {int(rank[s])} 名" if s in rank else "合格股不足時的大型股"
-            logic = (f"{name.get(s, s)} {rk}(在主力前 {p.n_sat} 名之後),依本 ETF 規則以小部位補足持股至 20 檔"
-                     f"(比賽下限),不承擔主要報酬來源" + (f" → 調整至約 {nw:.2%}" if action else " → 維持部位"))
+            rk = f"選股分數排名第 {int(rank[s])} 名" if s in rank else "目前不在選股排名內"
+            logic = (f"{name.get(s, s)} {rk},不屬主力前 {p.n_sat} 名;依本 ETF 規則以小部位(約 {nw:.2%})補足持股至 20 檔"
+                     f"(比賽下限),不承擔主要報酬來源,不適用主力的排名與均線出場條件,"
+                     + ("於本次調整日依排名重新挑選" if rebalance else f"於下次調整日({left_days} 個交易日後)依排名重新挑選")
+                     + (f" → 調整至約 {nw:.2%}" if action else " → 維持部位"))
         else:
             logic = (f"{name.get(s, s)} 觸發出場條件:{why or '已不在動能名單與補足名單內'};"
                      f"依本 ETF 規則(跌破 {p.trail_ma} 日線、排名掉出前 {p.sat_keep_rank} 或跌 {-p.stop:.0%} 停損即出場)→ 出清")
         counter = None
-        cv = obs[int(o[1:]) - 1]["values"]
         if r == "sat" and cv.get("chg20_pct", 0) > 25:
             counter = f"近 20 日已上漲 {cv['chg20_pct']:.1f}%,短線波動風險偏高;以 {p.stop:.0%} 停損與 50 日線出場控管"
         elif r == "exit" and cv.get("ret126_pct", 0) > 30:
