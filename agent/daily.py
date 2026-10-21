@@ -16,7 +16,7 @@ import traceback
 import urllib.error
 import urllib.request
 from contextlib import redirect_stdout
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from . import run
@@ -101,6 +101,21 @@ def backup(note):
         return False
 
 
+NOTHING = "✅ 不用做任何事。"
+CLAUDE = "截圖這則推播給 Claude(Remote Control 或 claude.ai)。"
+
+
+def what_to_do(err, deadline=None):
+    """把錯誤翻成「你要做什麼」。err:最後一行錯誤訊息。"""
+    dl = f"(截止 {deadline})" if deadline else ""
+    if "prev_settlement" in err or "結算" in err:
+        return ("👉 你要做:平台還沒結算完,資料包是空的。過 15~20 分鐘,到競技場重新「下載資料包」,"
+                f"再分享到 ntfy 收件頻道一次{dl}。")
+    if "官方收盤價" in err or "不一致" in err:
+        return f"👉 你要做:交易所資料還沒更新(電腦已重試 1 小時)。過 30 分鐘再分享一次資料包;還是失敗就{CLAUDE}{dl}"
+    return f"👉 你要做:{CLAUDE}{dl}"
+
+
 def day1_job(send_file):
     """第一個交易日:週五收盤後提前產生 D-Plan(--day1-build),週日晚上與週一清晨把檔案推到手機(--day1-push)。"""
     from . import dplan
@@ -116,17 +131,19 @@ def day1_job(send_file):
         except Exception:
             err = traceback.format_exc()
             log.write_text(buf.getvalue() + "\n" + err, encoding="utf-8")
-            push(f"第一天 D-Plan 產生失敗,請看 logs\\{log.name}:\n" + err.strip().splitlines()[-1][:300],
-                 "AI CUP D-Plan 失敗")
+            last = err.strip().splitlines()[-1][:300]
+            push(f"第一天 D-Plan 提前產生失敗。\n👉 你要做:{CLAUDE}還有時間(10/24 10:00 會自動再試一次,截止 10/26 08:55)。\n"
+                 f"原因:{last}", "AI CUP 第一天 D-Plan 失敗")
             sys.exit(1)
         backup(f"第一天 D-Plan {dplan.FIRST_DAY}")
         if not send_file:
-            push(f"第一天({dplan.FIRST_DAY})D-Plan 已提前產生,檢核通過:委託 {sm['orders']} 筆、"
+            push(f"{NOTHING}現在先不用上傳。\n"
+                 f"第一天({dplan.FIRST_DAY})D-Plan 已提前做好,檢核通過:委託 {sm['orders']} 筆、"
                  f"建倉後 {sm['holdings_after']} 檔、預估現金 {sm['cash_after']:.1%}。\n"
-                 "10/25(日)19:35 會把檔案推到手機,屆時上傳並按「送出繳交」。", "AI CUP 第一天準備完成")
+                 "10/25(日)19:35 會再推一次附件,那時才上傳並按「送出繳交」。", "AI CUP 第一天準備完成")
             return
-    msg = "\n".join(["第一天(10/26)的 D-Plan,檢核已通過。",
-                     "1. 下載這個附件",
+    msg = "\n".join(["👉 你要做:上傳第一天(10/26)的 D-Plan(截止 10/26 08:55;繳交時段從 10/25 19:30 開始)",
+                     "1. 下載這個附件(3 小時內有效,過期就叫 Claude 再推一次)",
                      "2. 登入玉山 AI 競技場 →「文件繳交」→ 每日上傳(D-Plan)選這個檔案",
                      "3. 看到「收件層檢核全數通過」後按「送出繳交」",
                      "截止:10/26 08:55"])
@@ -175,12 +192,13 @@ def inbox_job():
                 raw = r.read()
             j = json.loads(raw.decode("utf-8-sig"))
         except Exception as e:
-            push(f"收件頻道收到檔案「{att.get('name', '')}」,但不是可讀的 JSON:{type(e).__name__}。請傳競技場下載的資料包。",
+            push(f"收件頻道收到檔案「{att.get('name', '')}」,但打不開(不是 JSON)。\n"
+                 "👉 你要做:到競技場「文件繳交」→「下載資料包」,把下載的 .json 檔分享到 ntfy 收件頻道。",
                  "AI CUP 收件失敗")
             continue
         if j.get("doc_type") != "DataPack" or j.get("team_id") != team:
-            push(f"收到的檔案不是我們隊({team})的資料包(doc_type={j.get('doc_type')}, team={j.get('team_id')}),已略過。",
-                 "AI CUP 收件失敗")
+            push(f"收到的檔案不是我們隊({team})的資料包(類型 {j.get('doc_type')}、隊伍 {j.get('team_id')}),已略過。\n"
+                 "👉 你要做:確認傳的是競技場「下載資料包」那個檔案(不是 D-Plan),再分享一次。", "AI CUP 收件失敗")
             continue
         (ROOT / "inbox").mkdir(exist_ok=True)
         dst = ROOT / "inbox" / f"DataPack_{team}_{j['trade_date']}_{j.get('generated_at', '').replace(':', '')[:19]}.json"
@@ -190,7 +208,8 @@ def inbox_job():
         mark.write_text(last_id, encoding="utf-8")
     if got:
         print(f"收到資料包:{got}")
-        push(f"已收到 {got[-1]} 的資料包,正在產生 D-Plan(約 3~5 分鐘後推回檔案)。", "AI CUP 已收到資料包")
+        push(f"{NOTHING}等 3~5 分鐘,會收到「請上傳 D-Plan」。\n已收到 {got[-1]} 的資料包,正在產生 D-Plan。"
+             "\n15 分鐘還沒收到 → 再分享一次資料包。", "AI CUP 已收到資料包")
         dplan_job()
     else:
         print("收件頻道沒有新的資料包")
@@ -235,10 +254,22 @@ def health_job():
     # 最近一次 D-Plan
     plans = sorted((ROOT / "out").glob("20*/D-Plan_*.json"))
     last = plans[-1].parent.name if plans else "還沒有"
-    title = "AI CUP 電腦正常" if not bad else "AI CUP 電腦有狀況"
-    msg = (f"{now:%m/%d %H:%M} 家裡電腦{'正常' if not bad else '有狀況'}。\n"
+    minor = len(bad) == 1 and "收盤資料還沒更新" in bad[0]          # 晚點會自己好,不算狀況
+    title = "AI CUP 電腦正常" if not bad or minor else "AI CUP 電腦有狀況"
+    tomorrow = now.date() + timedelta(days=1)
+    need = date(2026, 10, 25) <= now.date() <= date(2026, 11, 26) and tomorrow.weekday() < 5
+    if minor:
+        todo = "✅ 不用處理:收盤資料晚點會自己更新。"
+    elif bad:
+        todo = f"👉 你要做:{CLAUDE}電腦沒開或沒網路的話,請家人檢查。"
+    else:
+        todo = "" if need else NOTHING
+    if need:
+        todo += ("\n" if todo else "") + (f"👉 今晚要交 {tomorrow:%m/%d} 的 D-Plan:19:00 後到競技場「下載資料包」,"
+                                           "分享到 ntfy 收件頻道(截止明天 08:55)。")
+    msg = (todo + f"\n{now:%m/%d %H:%M} 家裡電腦{'正常' if not bad or minor else '有狀況'}。\n"
            + ("⚠ " + ";".join(bad) + "\n" if bad else "")
-           + "✓ " + "、".join(ok) + f"\n最近一次 D-Plan:{last}。19:00 後下載資料包分享到收件頻道即可。")
+           + "✓ " + "、".join(ok) + f"\n最近一次 D-Plan:{last}。")
     push(msg, title)
     print(msg)
 
@@ -297,7 +328,7 @@ def open_job(today=None, dry=False):
     port, label = _today_portfolio(today)
     q = _mis_quotes(list(port) + ["0050"])
     now = datetime.now()
-    lines = [f"{now:%m/%d %H:%M} 開盤了,家裡電腦正常運作。"]
+    lines = [NOTHING + "(每天的開盤通知,收到代表家裡電腦正常)", f"{now:%m/%d %H:%M} 開盤了。"]
     if port and q:
         cur = sum(n * q[c][0] for c, n in port.items() if c in q)
         prev = sum(n * q[c][1] for c, n in port.items() if c in q)
@@ -352,12 +383,13 @@ def main():
             err = traceback.format_exc()
             LOGS.mkdir(exist_ok=True)
             (LOGS / f"rehearsal_{date.today()}.log").write_text(err, encoding="utf-8")
-            push("演練失敗:" + err.strip().splitlines()[-1][:300], "AI CUP 演練失敗")
+            push("演練失敗(只是開賽前的模擬,不影響比賽)。\n👉 有空時" + CLAUDE + "\n原因:"
+                 + err.strip().splitlines()[-1][:300], "AI CUP 演練失敗")
             raise
     if "--push-prospectus" in args:
         f = next((ROOT / "docs").glob("ETF投資策略說明文件_主動*.pdf"))
-        ok = push_file(f, "ETF 投資策略說明文件(PDF)。登入玉山 AI 競技場 →「文件繳交」→「上傳說明文件」選這個檔案。"
-                          "開放到 10/26,可以重新上傳覆蓋。", "AI CUP 請上傳策略說明文件")
+        ok = push_file(f, "已經上傳過就不用理這則。\n👉 還沒上傳的話:下載附件 → 登入玉山 AI 競技場 →「文件繳交」→"
+                          "「上傳說明文件」選這個檔案(截止 10/26,可重傳覆蓋)。", "AI CUP 策略說明文件")
         print("推播", "成功" if ok else "失敗", f.name)
         return
     if "--day1-build" in args or "--day1-push" in args:
@@ -420,8 +452,8 @@ def dplan_job():
         return
     if f is None:
         if datetime.now().hour >= 19 and today.weekday() in (6, 0, 1, 2, 3) and today >= date(2026, 10, 25):
-            push("還沒找到明天的資料包:請到玉山 AI 競技場「文件繳交」頁下載資料包(存到「下載」資料夾),"
-                 "再雙擊 scripts\\dplan.bat。繳交截止:明天 08:55。", "AI CUP 提醒")
+            push("還沒收到明天的資料包。\n👉 你要做:到競技場「文件繳交」→「下載資料包」,分享到 ntfy 收件頻道"
+                 "(在家的話存到「下載」資料夾也可以)。截止:明天 08:55。", "AI CUP 提醒:還沒交")
         print("找不到下一個交易日的資料包")
         return
     j = json.loads(f.read_text(encoding="utf-8"))
@@ -451,15 +483,20 @@ def dplan_job():
         key = lambda orders: [(o["ticker"], o["side"], o["shares"]) for o in orders]
         if prev_orders is not None and key(prev_orders) == key(new_orders):
             done.write_text(str(out), encoding="utf-8")
-            push(f"{j['trade_date']} 平台資料包已出來,和先前推給你的 D-Plan 委託完全一致。"
-                 "如果你已經上傳並送出,就不用再做任何事。", "AI CUP 確認:不用重傳")
+            push(f"{NOTHING}(前提是你已經上傳並送出)\n{j['trade_date']} 平台資料包已出來,和先前推給你的 D-Plan 委託完全一致。"
+                 f"\n還沒送出的話:用先前那份上傳並送出,截止 {j['trade_date'][5:].replace('-', '/')} 08:55。",
+                 "AI CUP 確認:不用重傳")
             print(buf.getvalue())
             return
         log.write_text(buf.getvalue(), encoding="utf-8")
         done.write_text(str(out), encoding="utf-8")
         ch = [f"{code(s)} {why}" for s, why in sm["changes"].items()]
-        lines = [f"D-Plan 已產生({j['trade_date']}),檢核通過。",
-                 f"請上傳並按「送出繳交」:{out.name}",
+        md = j['trade_date'][5:].replace('-', '/')
+        lines = [f"👉 你要做:上傳 {md} 的 D-Plan(截止 {md} 08:55)",
+                 "1. 下載這個附件(3 小時內有效,過期就再分享一次資料包)",
+                 "2. 競技場「文件繳交」→ 每日上傳(D-Plan)選這個檔案",
+                 "3. 看到「收件層檢核全數通過」→ 按「送出繳交」",
+                 f"—— 檢核已通過。檔案:{out.name}",
                  f"委託 {sm['orders']} 筆,委託後 {sm['holdings_after']} 檔、預估現金 {sm['cash_after']:.1%}"
                  + ("、修正期" if sm["bear"] else "")]
         if ch:
@@ -482,15 +519,16 @@ def dplan_job():
             from . import weekly
             for wf in weekly.maybe_write():
                 backup(f"週報 {wf.stem}")
-                push(f"上週的週報已產生:docs/weekly/{wf.name}", "AI CUP 週報")
+                push(f"{NOTHING}上週的週報已產生:docs/weekly/{wf.name}(GitHub App 可看)", "AI CUP 週報")
         except Exception as e:
             print(f"[warn] 週報失敗:{e}")
     except Exception:
         err = traceback.format_exc()
         log.write_text(buf.getvalue() + "\n" + err, encoding="utf-8")
         print(buf.getvalue() + err)
-        push(f"D-Plan 產生失敗({j['trade_date']}),請看 logs\\{log.name}:\n"
-             + err.strip().splitlines()[-1][:300], "AI CUP D-Plan 失敗")
+        last = err.strip().splitlines()[-1][:300]
+        push(f"{j['trade_date']} 的 D-Plan 產生失敗。\n" + what_to_do(last, f"{j['trade_date'][5:].replace('-', '/')} 08:55")
+             + f"\n原因:{last}", "AI CUP D-Plan 失敗")
         sys.exit(1)
 
 

@@ -154,7 +154,7 @@ def run():
     save(st)
     # 和 0050 比(從第一次成交日的前一天收盤起算)
     navs = pd.Series(st["nav"]).sort_index()
-    lines = [f"演練 {d.date()} 收盤:" + (f"模擬淨值 {nav:,.0f}" if held else "尚未建倉(第一天的單明天成交)")]
+    lines = ["✅ 不用做任何事(開賽前演練,附件不用上傳)", f"演練 {d.date()} 收盤:" + (f"模擬淨值 {nav:,.0f}" if held else "尚未建倉(第一天的單明天成交)")]
     if note:
         lines.append(note)
     if len(navs) >= 1 and st["history"]:

@@ -93,7 +93,7 @@ def _alert(led):
             try:
                 from .daily import push
                 push(f"LLM 累計花費 ${total:.2f},已達上限 ${TOTAL_CAP} 的 {a:.0%}(帳戶共 $4)。"
-                     f"超過上限會自動停用 LLM,繳交不受影響。", "AI CUP 用量提醒")
+                     f"超過上限會自動停用 LLM,繳交不受影響。✅ 不用做任何事。", "AI CUP 用量提醒")
             except Exception:
                 pass
 
