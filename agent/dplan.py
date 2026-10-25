@@ -578,7 +578,7 @@ def post_trade_check(doc, dp, close, uni_codes):
 
 
 TEAM_FILE = DATA / "team.json"
-FIRST_DAY = "2026-10-26"
+FIRST_DAY = "2026-10-27"          # 10/26 光復節補假
 
 
 def team_id():

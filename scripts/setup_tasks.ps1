@@ -30,7 +30,7 @@ Unregister-ScheduledTask -TaskName "AICUP-daily" -Confirm:$false -ErrorAction Si
 
 # Day 1: build the D-Plan early, then push the file to the phone
 Add-Task "AICUP-day1-build" "--day1-build" @((Once "2026-10-23T20:30:00"), (Once "2026-10-24T10:00:00"))
-Add-Task "AICUP-day1-push" "--day1-push" @((Once "2026-10-25T19:35:00"), (Once "2026-10-26T06:30:00"))
+Add-Task "AICUP-day1-push" "--day1-push" @((Once "2026-10-26T19:35:00"), (Once "2026-10-27T06:30:00"))
 
 # Competition: find the DataPack and build the D-Plan (Sun-Thu 19:40, Mon-Fri 07:30)
 $e = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday,Monday,Tuesday,Wednesday,Thursday -At "2026-10-25T19:40:00"

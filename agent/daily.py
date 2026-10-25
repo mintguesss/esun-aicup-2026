@@ -23,6 +23,19 @@ from . import run
 from .lib.names import code
 from .paths import ROOT
 
+# 平日休市(光復節 10/25 遇週日,10/26 週一補假)。初賽 10/27 ~ 11/27 共 24 個交易日。
+HOLIDAYS = {date(2026, 10, 26)}
+CONTEST = (date(2026, 10, 27), date(2026, 11, 27))
+
+
+def trading(d):
+    return d.weekday() < 5 and d not in HOLIDAYS
+
+
+def md(s):
+    """'2026-10-27' → '10/27'"""
+    return s[5:].replace("-", "/")
+
 LOGS = ROOT / "logs"
 TRIES, WAIT = 3, 600              # 失敗重試 3 次,每次間隔 10 分鐘(提交時段到 08:55,時間很充裕)
 
@@ -117,8 +130,14 @@ def what_to_do(err, deadline=None):
 
 
 def day1_job(send_file):
-    """第一個交易日:週五收盤後提前產生 D-Plan(--day1-build),週日晚上與週一清晨把檔案推到手機(--day1-push)。"""
+    """第一個交易日:週五收盤後提前產生 D-Plan(--day1-build),前一天晚上與當天清晨把檔案推到手機(--day1-push,
+    也由 dplan_job 在前一天 19:40、當天 07:30 呼叫)。"""
     from . import dplan
+    first = date.fromisoformat(dplan.FIRST_DAY)
+    if send_file and date.today() < first - timedelta(days=1):
+        # AICUP-day1-push 排程還是舊的 10/25 19:35、10/26 06:30(改排程要 Windows 密碼):10/26 那次跳過
+        print(f"還沒到第一天({dplan.FIRST_DAY})的繳交時段,不推")
+        return
     f = ROOT / "out" / dplan.FIRST_DAY / f"D-Plan_{dplan.team_id()}_{dplan.FIRST_DAY}.json"
     LOGS.mkdir(exist_ok=True)
     log = LOGS / f"day1_{date.today()}.log"
@@ -132,7 +151,7 @@ def day1_job(send_file):
             err = traceback.format_exc()
             log.write_text(buf.getvalue() + "\n" + err, encoding="utf-8")
             last = err.strip().splitlines()[-1][:300]
-            push(f"第一天 D-Plan 提前產生失敗。\n👉 你要做:{CLAUDE}還有時間(10/24 10:00 會自動再試一次,截止 10/26 08:55)。\n"
+            push(f"第一天 D-Plan 提前產生失敗。\n👉 你要做:{CLAUDE}(截止 {md(dplan.FIRST_DAY)} 08:55)\n"
                  f"原因:{last}", "AI CUP 第一天 D-Plan 失敗")
             sys.exit(1)
         backup(f"第一天 D-Plan {dplan.FIRST_DAY}")
@@ -140,13 +159,15 @@ def day1_job(send_file):
             push(f"{NOTHING}現在先不用上傳。\n"
                  f"第一天({dplan.FIRST_DAY})D-Plan 已提前做好,檢核通過:委託 {sm['orders']} 筆、"
                  f"建倉後 {sm['holdings_after']} 檔、預估現金 {sm['cash_after']:.1%}。\n"
-                 "10/25(日)19:35 會再推一次附件,那時才上傳並按「送出繳交」。", "AI CUP 第一天準備完成")
+                 "10/26(一)19:40 會再推一次附件,那時才上傳並按「送出繳交」。", "AI CUP 第一天準備完成")
             return
-    msg = "\n".join(["👉 你要做:上傳第一天(10/26)的 D-Plan(截止 10/26 08:55;繳交時段從 10/25 19:30 開始)",
+    day = md(dplan.FIRST_DAY)
+    msg = "\n".join(x for x in [f"👉 你要做:上傳第一天({day})的 D-Plan(截止 {day} 08:55;繳交時段從前一天 19:30 開始)",
+                     "(已經上傳並送出的話,不用理這則)" if date.today() == first else "",
                      "1. 下載這個附件(3 小時內有效,過期就叫 Claude 再推一次)",
                      "2. 登入玉山 AI 競技場 →「文件繳交」→ 每日上傳(D-Plan)選這個檔案",
                      "3. 看到「收件層檢核全數通過」後按「送出繳交」",
-                     "截止:10/26 08:55"])
+                     f"截止:{day} 08:55"] if x)
     ok = push_file(f, msg, "AI CUP 第一天 D-Plan(請上傳)")
     print("附件推播", "成功" if ok else "失敗", f)
 
@@ -233,7 +254,7 @@ def health_job():
         from . import dplan
         c = dplan.official_closes(now.date())
         n = sum(1 for v in c.values() if v[1] == str(now.date()))
-        if now.weekday() < 5:
+        if trading(now.date()):
             (ok if n > 500 else bad).append(f"今天收盤資料 {n} 檔" if n > 500 else f"今天收盤資料還沒更新({n} 檔)")
     except Exception as e:
         bad.append(f"收盤資料讀取失敗({type(e).__name__})")
@@ -257,7 +278,7 @@ def health_job():
     minor = len(bad) == 1 and "收盤資料還沒更新" in bad[0]          # 晚點會自己好,不算狀況
     title = "AI CUP 電腦正常" if not bad or minor else "AI CUP 電腦有狀況"
     tomorrow = now.date() + timedelta(days=1)
-    need = date(2026, 10, 25) <= now.date() <= date(2026, 11, 26) and tomorrow.weekday() < 5
+    need = CONTEST[0] <= tomorrow <= CONTEST[1] and trading(tomorrow)
     if minor:
         todo = "✅ 不用處理:收盤資料晚點會自己更新。"
     elif bad:
@@ -374,7 +395,7 @@ def main():
     if "--health" in args:
         return health_job()
     if "--open" in args:
-        return open_job()
+        return open_job() if trading(date.today()) else print("今天休市,不發開盤通知")
     if "--rehearsal" in args:
         from . import rehearsal
         try:
@@ -420,7 +441,7 @@ def main():
                            encoding="utf-8")
             if r is None:
                 print(f"今天沒有新的 K 棒(最新 {last}),休市或資料未更新,跳過")
-                if date.today().weekday() < 5:
+                if trading(date.today()):
                     push(f"{mode}:今天沒有新的 K 棒(最新 {last}),跳過。若今天有開盤請檢查資料來源。")
                 return
             if live:
@@ -448,10 +469,15 @@ def dplan_job():
     f = dplan.find_datapack(after=str(today - timedelta(days=1)))
     pre = list((ROOT / "out" / dplan.FIRST_DAY).glob("D-Plan_*.json"))
     if f is None and pre and str(today) <= dplan.FIRST_DAY:
-        print(f"第一天的 D-Plan 已提前產生並推到手機({pre[0].name}),等平台資料包出來再比對")
+        first = date.fromisoformat(dplan.FIRST_DAY)
+        h = datetime.now().hour
+        if (today == first - timedelta(days=1) and h >= 19) or (today == first and h < 9):
+            return day1_job(send_file=True)
+        print(f"第一天的 D-Plan 已提前產生({pre[0].name}),等平台資料包出來再比對")
         return
     if f is None:
-        if datetime.now().hour >= 19 and today.weekday() in (6, 0, 1, 2, 3) and today >= date(2026, 10, 25):
+        nxt = today + timedelta(days=1)
+        if datetime.now().hour >= 19 and CONTEST[0] <= nxt <= CONTEST[1] and trading(nxt):
             push("還沒收到明天的資料包。\n👉 你要做:到競技場「文件繳交」→「下載資料包」,分享到 ntfy 收件頻道"
                  "(在家的話存到「下載」資料夾也可以)。截止:明天 08:55。", "AI CUP 提醒:還沒交")
         print("找不到下一個交易日的資料包")
