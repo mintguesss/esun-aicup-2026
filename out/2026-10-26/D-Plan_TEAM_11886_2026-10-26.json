@@ -10,7 +10,7 @@
       "url": "https://www.twse.com.tw/rwd/zh/afterTrading/STOCK_DAY_ALL?date=20261022&response=json",
       "name": "TWSE 盤後資訊:上市個股日收盤行情(2026-10-22)",
       "content_as_of": "2026-10-22T13:30:00+08:00",
-      "fetched_at": "2026-10-25T20:05:53+08:00"
+      "fetched_at": "2026-10-25T20:07:55+08:00"
     },
     {
       "source_id": "S2",
@@ -18,7 +18,7 @@
       "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=2026%2F10%2F22&response=json",
       "name": "TPEx 盤後資訊:上櫃個股日收盤行情(2026-10-22)",
       "content_as_of": "2026-10-22T13:30:00+08:00",
-      "fetched_at": "2026-10-25T20:05:53+08:00"
+      "fetched_at": "2026-10-25T20:07:55+08:00"
     },
     {
       "source_id": "S3",
@@ -26,30 +26,30 @@
       "url": "https://finance.yahoo.com/quote/0050.TW/history",
       "name": "Yahoo Finance 日K(已還原權息,150 檔 + 0050),計算股價報酬、均線與市場環境",
       "content_as_of": "2026-10-22T13:30:00+08:00",
-      "fetched_at": "2026-10-25T20:05:53+08:00"
+      "fetched_at": "2026-10-25T20:07:55+08:00"
     },
     {
       "source_id": "S4",
       "authority": "other",
       "url": "https://esun-ai-challenge.tw",
       "name": "Agent 依規格書 3.2(a) 推定的第一天資料包(非平台下載)",
-      "content_as_of": "2026-10-25T20:05:21+08:00"
+      "content_as_of": "2026-10-25T20:07:32+08:00"
     },
     {
       "source_id": "S5",
       "authority": "media",
       "url": "https://api.cnyes.com/media/api/v1/newslist/category/tw_stock",
       "name": "鉅亨網台股新聞(近 3 日標題與內文,依標註股票代號篩選)",
-      "content_as_of": "2026-10-25T20:05:53+08:00",
-      "fetched_at": "2026-10-25T20:05:53+08:00"
+      "content_as_of": "2026-10-25T20:07:55+08:00",
+      "fetched_at": "2026-10-25T20:07:55+08:00"
     },
     {
       "source_id": "S6",
       "authority": "mops",
       "url": "https://mopsov.twse.com.tw/mops/web/t21sc04_ifrs",
       "name": "公開資訊觀測站 每月營業收入彙總表(上市/上櫃;M 月營收於 M+1 月 11 日起使用)",
-      "content_as_of": "2026-10-25T20:05:53+08:00",
-      "fetched_at": "2026-10-25T20:05:53+08:00"
+      "content_as_of": "2026-10-25T20:07:55+08:00",
+      "fetched_at": "2026-10-25T20:07:55+08:00"
     }
   ],
   "observations": [
@@ -73,9 +73,9 @@
       "source_ref": [
         "S4"
       ],
-      "statement": "本日為 Agent 執行的第 2 個交易日;依規則每 5 個交易日完整調整一次,本日為完整調整日;0050 未觸發修正期條件",
+      "statement": "本日為 Agent 執行的第 1 個交易日;依規則每 5 個交易日完整調整一次,本日為完整調整日;0050 未觸發修正期條件",
       "values": {
-        "run_day_index": 2.0,
+        "run_day_index": 1.0,
         "is_rebalance_day": 1.0,
         "is_correction": 0.0
       },
@@ -1097,8 +1097,8 @@
   "agent_metadata": {
     "model_provider": "other",
     "model_version": "rule-engine (no LLM call today)",
-    "run_started_at": "2026-10-25T20:05:44+08:00",
-    "run_completed_at": "2026-10-25T20:05:53+08:00",
-    "code_version": "sha256:31948bc08dfe"
+    "run_started_at": "2026-10-25T20:07:48+08:00",
+    "run_completed_at": "2026-10-25T20:07:55+08:00",
+    "code_version": "sha256:1d370390ba53"
   }
 }
