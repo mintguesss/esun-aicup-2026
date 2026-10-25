@@ -36,6 +36,12 @@ def md(s):
     """'2026-10-27' → '10/27'"""
     return s[5:].replace("-", "/")
 
+
+def window(trade_date):
+    """繳交時間:交易日前一個日曆日 19:30 到交易日 08:55。trade_date:date 或 'YYYY-MM-DD'。"""
+    d = date.fromisoformat(trade_date) if isinstance(trade_date, str) else trade_date
+    return f"{d - timedelta(days=1):%m/%d} 19:30 ~ {d:%m/%d} 08:55"
+
 LOGS = ROOT / "logs"
 TRIES, WAIT = 3, 600              # 失敗重試 3 次,每次間隔 10 分鐘(提交時段到 08:55,時間很充裕)
 
@@ -162,7 +168,7 @@ def day1_job(send_file):
                  "10/26(一)19:40 會再推一次附件,那時才上傳並按「送出繳交」。", "AI CUP 第一天準備完成")
             return
     day = md(dplan.FIRST_DAY)
-    msg = "\n".join(x for x in [f"👉 你要做:上傳第一天({day})的 D-Plan(截止 {day} 08:55;繳交時段從前一天 19:30 開始)",
+    msg = "\n".join(x for x in [f"👉 你要做:上傳第一天({day})的 D-Plan(繳交時間 {window(first)})",
                      "(已經上傳並送出的話,不用理這則)" if date.today() == first else "",
                      "1. 下載這個附件(3 小時內有效,過期就叫 Claude 再推一次)",
                      "2. 登入玉山 AI 競技場 →「文件繳交」→ 每日上傳(D-Plan)選這個檔案",
@@ -286,8 +292,8 @@ def health_job():
     else:
         todo = "" if need else NOTHING
     if need:
-        todo += ("\n" if todo else "") + (f"👉 今晚要交 {tomorrow:%m/%d} 的 D-Plan:19:00 後到競技場「下載資料包」,"
-                                           "分享到 ntfy 收件頻道(截止明天 08:55)。")
+        todo += ("\n" if todo else "") + (f"👉 要交 {tomorrow:%m/%d} 的 D-Plan(繳交時間 {window(tomorrow)}):"
+                                           f"{now:%m/%d} 19:00 後到競技場「下載資料包」,分享到 ntfy 收件頻道。")
     msg = (todo + f"\n{now:%m/%d %H:%M} 家裡電腦{'正常' if not bad or minor else '有狀況'}。\n"
            + ("⚠ " + ";".join(bad) + "\n" if bad else "")
            + "✓ " + "、".join(ok) + f"\n最近一次 D-Plan:{last}。")
@@ -478,8 +484,8 @@ def dplan_job():
     if f is None:
         nxt = today + timedelta(days=1)
         if datetime.now().hour >= 19 and CONTEST[0] <= nxt <= CONTEST[1] and trading(nxt):
-            push("還沒收到明天的資料包。\n👉 你要做:到競技場「文件繳交」→「下載資料包」,分享到 ntfy 收件頻道"
-                 "(在家的話存到「下載」資料夾也可以)。截止:明天 08:55。", "AI CUP 提醒:還沒交")
+            push(f"還沒收到 {nxt:%m/%d} 的資料包。\n👉 你要做:到競技場「文件繳交」→「下載資料包」,分享到 ntfy 收件頻道"
+                 f"(在家的話存到「下載」資料夾也可以)。繳交時間 {window(nxt)}。", "AI CUP 提醒:還沒交")
         print("找不到下一個交易日的資料包")
         return
     j = json.loads(f.read_text(encoding="utf-8"))
