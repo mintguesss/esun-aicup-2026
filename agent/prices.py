@@ -40,16 +40,18 @@ def load():
 
 
 def calendar(prices):
-    """交易日曆:已上市的股票裡過半有資料的日子。不用單一檔(Yahoo 偶爾缺某檔某天,例如 0050 缺 2026-10-15)。"""
-    idx = [d.index for s, d in prices.items() if s not in BENCH]
+    """交易日曆:已上市的股票裡過半有成交的日子。不用單一檔(Yahoo 偶爾缺某檔某天,例如 0050 缺 2026-10-15)。
+    只算成交量 > 0 的 K 棒:颱風假休市時 Yahoo 仍會吐一根成交量 0 的 K 棒(2026-10-23),不能當交易日。"""
+    data = [d for s, d in prices.items() if s not in BENCH]
+    idx = [d.index[d["Volume"].fillna(0) > 0] for d in data]
     days = idx[0]
     for ix in idx[1:]:
         days = days.union(ix)
     have = pd.Series(0, index=days)
     listed = pd.Series(0, index=days)
-    for ix in idx:
+    for d, ix in zip(data, idx):
         have[ix] += 1
-        listed[days >= ix[0]] += 1
+        listed[days >= d.index[0]] += 1
     return days[have >= 0.5 * listed]
 
 

@@ -251,7 +251,8 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
             print(f"[warn] 抓新聞失敗:{e}")
         flagged, nusage = news.risk_check(detail, F.names, model)
     n_mops = sum(len(v["mops"]) for v in detail.values())
-    n_days = len(state.get("history", []))
+    # 同一天重做(例如重新分享資料包)時,不把這天先前寫進 history 的那筆算進去
+    n_days = len([h for h in state.get("history", []) if h["trade_date"] < trade_date])
     rebalance = not hold_sym or n_days % 5 == 0 or bool(set(flagged) & set(state.get("sat", {})))
     tgt, forced, new_state, info = S.decide(F, d, {"sat": state.get("sat", {})}, w, p,
                                             rebalance=rebalance, exclude=flagged)
