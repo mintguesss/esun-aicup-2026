@@ -191,7 +191,25 @@ def inbox_job():
     if not topic:
         print("[warn] 沒有設定 AICUP_NTFY_TOPIC,收件頻道停用")
         return
-    mark = ROOT / "data" / "inbox_since.txt"
+    from . import dplan
+    team = dplan.team_id()
+    got = []
+    # 推播頻道也看:資料包分享錯頻道(2026-10-28 就發生過)也照收。那邊只認檔名有 DataPack 的附件,
+    # 其他是電腦自己推的 D-Plan 等檔案,略過
+    for tp, mark, only_dp in [(topic, ROOT / "data" / "inbox_since.txt", False),
+                              (topic[:-3], ROOT / "data" / "inbox_since_main.txt", True)]:
+        got += _poll_inbox(tp, mark, only_dp, team)
+    if got:
+        print(f"收到資料包:{got}")
+        push(f"{NOTHING}等 3~5 分鐘,會收到「請上傳 D-Plan」。\n已收到 {got[-1]} 的資料包,正在產生 D-Plan。"
+             "\n15 分鐘還沒收到 → 再分享一次資料包。", "AI CUP 已收到資料包")
+        dplan_job()
+    else:
+        print("收件頻道沒有新的資料包")
+
+
+def _poll_inbox(topic, mark, only_datapack, team):
+    import urllib.parse
     since = mark.read_text(encoding="utf-8").strip() if mark.exists() else "12h"
     url = f"https://ntfy.sh/{topic}/json?poll=1&since={urllib.parse.quote(since)}"
     try:
@@ -199,9 +217,7 @@ def inbox_job():
             lines = r.read().decode("utf-8").splitlines()
     except Exception as e:
         print(f"[warn] 收件頻道讀取失敗:{e}")
-        return
-    from . import dplan
-    team = dplan.team_id()
+        return []
     got, last_id = [], None
     for ln in lines:
         try:
@@ -212,7 +228,7 @@ def inbox_job():
             continue
         last_id = m.get("id") or last_id
         att = m.get("attachment") or {}
-        if not att.get("url"):
+        if not att.get("url") or (only_datapack and "DataPack" not in att.get("name", "")):
             continue
         try:
             with urllib.request.urlopen(att["url"], timeout=60) as r:
@@ -233,13 +249,7 @@ def inbox_job():
         got.append(j["trade_date"])
     if last_id:
         mark.write_text(last_id, encoding="utf-8")
-    if got:
-        print(f"收到資料包:{got}")
-        push(f"{NOTHING}等 3~5 分鐘,會收到「請上傳 D-Plan」。\n已收到 {got[-1]} 的資料包,正在產生 D-Plan。"
-             "\n15 分鐘還沒收到 → 再分享一次資料包。", "AI CUP 已收到資料包")
-        dplan_job()
-    else:
-        print("收件頻道沒有新的資料包")
+    return got
 
 
 def health_job():
