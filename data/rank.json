@@ -5,8 +5,11 @@
   "total": 466,
   "student_rank": 299,
   "student_total": 354,
-  "cum": -0.0083,
-  "student_top": 0.0015,
-  "nav": 991000000
+  "cum": -0.008334,
+  "student_top": 0.001506,
+  "top": 0.001842,
+  "median": -0.00311,
+  "nav": 991665748.37,
+  "source": "api/dashboard + api/ranking"
  }
 ]

@@ -264,7 +264,7 @@ function render(d) {
     stat("現金", (d.cash / d.nav * 100).toFixed(1) + "%", "上限 25%") +
 
     (rk ? `<div class="stat rank"><div><div class="k">平台名次 · ${rk.as_of.slice(5).replace("-", "/")} 結算</div><div class="v n">#${rk.rank}<span class="mut" style="font-size:15px"> / ${rk.total}</span></div></div>
-      <div class="r">學生組 <b class="n">${rk.student_rank}</b> / ${rk.student_total}<br>平台累積 <b class="n ${cls(rk.cum)}">${pct(rk.cum)}</b><br>學生組第一 <b class="n">${pct(rk.student_top)}</b></div></div>` : "");
+      <div class="r">學生組 <b class="n">${rk.student_rank}</b> / ${rk.student_total}<br>平台累積 <b class="n ${cls(rk.cum)}">${pct(rk.cum)}</b><br>學生組第一 <b class="n">${pct(rk.student_top)}</b>${rk.median != null ? `<br>全體中位數 <b class="n ${cls(rk.median)}">${pct(rk.median)}</b>` : ""}</div></div>` : "");
   const max = Math.max(...d.rows.map(r => r.weight));
   const ups = d.rows.filter(r => r.chg > 0).length;
   const tint = c => `color-mix(in srgb, ${c > 0 ? "var(--up)" : c < 0 ? "var(--down)" : "var(--faint)"} ${Math.round(28 + Math.min(Math.abs(c) / .07, 1) * 72)}%, var(--card2))`;
