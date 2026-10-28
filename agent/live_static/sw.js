@@ -1,5 +1,5 @@
 // 只快取外殼(頁面與圖示),離線時還能打開;資料(api/tasks/dplan)一律走網路
-const CACHE = "live-v6";
+const CACHE = "live-v7";
 const SHELL = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {

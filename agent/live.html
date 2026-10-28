@@ -54,6 +54,17 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f)
 .brand img{width:30px;height:30px;border-radius:9px}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);background:var(--card);border:1px solid var(--line);padding:4px 10px;border-radius:999px;white-space:nowrap}
 .chip i{width:7px;height:7px;border-radius:50%;background:var(--faint)}
+.topr{display:flex;align-items:center;gap:8px}
+.ref{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--mut);display:grid;place-items:center;cursor:pointer;padding:0}
+.ref svg{width:17px;height:17px}
+.ref.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.times{display:grid;gap:0}
+.times div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.times div:first-child{border-top:0}
+.times span:first-child{color:var(--mut)}
+.times b{font:500 12.5px var(--fn);text-align:right}
+.times .wait{color:var(--warn)}
 .chip.live i{background:var(--up);box-shadow:0 0 0 0 var(--up);animation:pulse 2s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 #ff5d6c80}70%{box-shadow:0 0 0 7px #ff5d6c00}100%{box-shadow:0 0 0 0 #ff5d6c00}}
 
@@ -138,7 +149,8 @@ li.done .t{color:var(--faint);text-decoration:line-through;text-decoration-color
 <div class="wrap">
   <div class="top">
     <div class="brand"><img src="icon-192.png" alt="">成長動能</div>
-    <div class="chip" id="chip"><i></i><span id="chipt">連線中</span></div>
+    <div class="topr"><div class="chip" id="chip"><i></i><span id="chipt">連線中</span></div>
+      <button class="ref" id="ref" aria-label="重新抓取"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div>
   </div>
 
   <div class="page on" id="p-home">
@@ -151,6 +163,7 @@ li.done .t{color:var(--faint);text-decoration:line-through;text-decoration-color
   </section>
 
   <div class="stats" id="stats"></div>
+  <section class="card"><h2><b>資料時間</b><span>右上角 ↻ 重新抓</span></h2><div class="times" id="times"></div></section>
   </div>
 
   <div class="page" id="p-todo">
@@ -298,13 +311,32 @@ function renderTasks(d) {
   if (j.state !== "idle") { st.className = "status show" + (j.state === "error" ? " err" : ""); st.textContent = j.msg; }
 }
 
-async function load() {
+function renderTimes(d) {
+  const u = d.updated || {}, md = s => s ? s.slice(5).replace("-", "/") : "—";
+  const settleOld = d.as_of && d.as_of < d.session, rk = d.rank, rankOld = rk && rk.as_of < d.session;
+  $("times").innerHTML = [
+    ["即時價(證交所)", u.quote || "—", "每 30 秒"],
+    ["盤中走勢(Yahoo 5 分線)", u.intraday || "還沒開盤", "每 5 分鐘"],
+    ["持股與現金(平台資料包)", `${md(d.as_of)} 結算`, settleOld ? "下載新資料包後更新" : ""],
+    ["平台名次", rk ? `${md(rk.as_of)} 結算${u.rank ? `・${u.rank} 抓` : ""}` : "—", rankOld ? "約 16:30 平台結算,叫 Claude 更新" : ""],
+  ].map(([k, v, n], i) => `<div><span>${k}${n ? `<br><small class="${(i > 1 && n) ? "wait" : "mut"}">${n}</small>` : ""}</span><b>${v}</b></div>`).join("");
+}
+
+async function load(force = false) {
   try {
-    const r = await fetch("api", {cache: "no-store"});
+    const r = await fetch(force ? "api?force=1" : "api", {cache: "no-store"});
     if (!r.ok) throw 0;
-    render(await r.json());
+    const d = await r.json();
+    render(d);
+    renderTimes(d);
   } catch (e) { $("offline").style.display = "block"; }
 }
+$("ref").addEventListener("click", async () => {
+  const b = $("ref");
+  b.classList.add("spin");
+  await Promise.all([load(true), loadTasks()]);
+  b.classList.remove("spin");
+});
 async function loadTasks() {
   try { renderTasks(await (await fetch("tasks", {cache: "no-store"})).json()); } catch (e) {}
 }

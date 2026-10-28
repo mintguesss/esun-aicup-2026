@@ -71,9 +71,9 @@ def etf_base():
 _intra = {"t": 0.0, "data": None}
 
 
-def intraday(codes):
+def intraday(codes, force=False):
     """今天的 5 分鐘線(Yahoo,約延遲幾分鐘):{代號: [(HH:MM, 收盤)]}。5 分鐘快取;今天還沒開盤就回傳空的。"""
-    if _intra["data"] is not None and time.time() - _intra["t"] < 300:
+    if not force and _intra["data"] is not None and time.time() - _intra["t"] < 300:
         return _intra["data"]
     import yfinance as yf
     sym = {r["symbol"].split(".")[0]: r["symbol"] for r in universe.load()}
@@ -123,10 +123,10 @@ _EBASE = None
 _NAMES = None
 
 
-def snapshot():
+def snapshot(force=False):
     global _BASE, _EBASE, _NAMES
     with _lock:
-        if _cache["data"] and time.time() - _cache["t"] < CACHE_S:
+        if not force and _cache["data"] and time.time() - _cache["t"] < CACHE_S:
             return _cache["data"]
         if _NAMES is None:
             _NAMES = {r["symbol"].split(".")[0]: r["name"] for r in universe.load()}
@@ -154,7 +154,7 @@ def snapshot():
         for c, v in (("0050", b), (ETF, e)):
             if v:
                 prev[c] = v[1]
-        intra = intraday(list(hold) + ["0050", ETF]) if daily.trading(datetime.now().date()) else {}
+        intra = intraday(list(hold) + ["0050", ETF], force) if daily.trading(datetime.now().date()) else {}
         for r in rows:
             r["spark"] = [p for _, p in intra.get(r["code"], [])] + [r["price"]]
         rk = json.loads((DATA / "rank.json").read_text(encoding="utf-8")) if (DATA / "rank.json").exists() else []
@@ -164,7 +164,11 @@ def snapshot():
              "bench_day": b[0] / b[1] - 1 if b else None, "bench_cum": b[0] / _BASE - 1 if b else None,
              "etf_day": e[0] / e[1] - 1 if e else None, "etf_cum": e[0] / _EBASE - 1 if e and _EBASE else None,
              "rows": rows, "missing": sum(1 for r in rows if not r["live"]), "rank": rk[-1] if rk else None,
-             "trading": daily.trading(now.date()), "session": str(last_session(now))}
+             "trading": daily.trading(now.date()), "session": str(last_session(now)),
+             # 各項資料的時間:App 上顯示,看得出哪些是即時、哪些在等平台
+             "updated": {"quote": now.strftime("%m/%d %H:%M:%S"),
+                         "intraday": datetime.fromtimestamp(_intra["t"]).strftime("%m/%d %H:%M") if intra else None,
+                         "settle": as_of, "rank": rk[-1].get("fetched") if rk else None}}
         d["series"] = intraday_series(intra, hold, cash, nav0, prev, [round(d["day"], 6), round(d["bench_day"] or 0, 6),
                                                                       round(d["etf_day"] or 0, 6)]) or series(now.date())
         _cache.update(t=time.time(), data=d)
@@ -281,7 +285,7 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         try:
             if self.path.startswith("/api"):
-                return self.send(snapshot())
+                return self.send(snapshot(force="force" in self.path))
             if self.path.startswith("/tasks"):
                 return self.send(tasks())
             if self.path.startswith("/dplan"):

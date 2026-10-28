@@ -10,6 +10,7 @@
   "top": 0.001842,
   "median": -0.00311,
   "nav": 991665748.37,
-  "source": "api/dashboard + api/ranking"
+  "source": "api/dashboard + api/ranking",
+  "fetched": "10/28 15:59"
  }
 ]
