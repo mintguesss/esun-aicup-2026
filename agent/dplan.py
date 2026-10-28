@@ -407,7 +407,10 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
                      + (f";{why}" if why else "") + (f" → 調整至約 {nw:.1%}" if action else " → 維持部位"))
         elif r == "fill":
             rk = f"選股分數排名第 {int(rank[s])} 名" if s in rank else "目前不在選股排名內"
-            logic = (f"{name.get(s, s)} {rk},不屬主力前 {p.n_sat} 名;依本 ETF 規則以小部位(約 {nw:.2%})補足持股至 20 檔"
+            # 平常日排名會變動,補足檔可能暫時排進前 n_sat 名;主力名單只在調整日更新
+            pos = (f"雖已排進前 {p.n_sat} 名,但主力名單只在調整日更新,目前仍是補足部位"
+                   if s in rank and rank[s] <= p.n_sat and not rebalance else f"不屬主力前 {p.n_sat} 名")
+            logic = (f"{name.get(s, s)} {rk},{pos};依本 ETF 規則以小部位(約 {nw:.2%})補足持股至 20 檔"
                      f"(比賽下限),不承擔主要報酬來源,不適用主力的排名與均線出場條件,"
                      + ("於本次調整日依排名重新挑選" if rebalance else f"於下次調整日({left_days} 個交易日後)依排名重新挑選")
                      + (f" → 調整至約 {nw:.2%}" if action else " → 維持部位"))
