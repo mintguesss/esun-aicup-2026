@@ -53,6 +53,10 @@ def nav_history():
         else:
             first = min(first or j["trade_date"], j["trade_date"])
     s = pd.Series(navs, dtype=float).sort_index()
+    if not first and not s.empty:
+        # 第一天的資料包是 Agent 推定的(沒存平台版):從第一個交易日前一天的 10 億起算
+        from .dplan import FIRST_DAY
+        first = FIRST_DAY
     if first and (s.empty or first <= s.index[0]):
         prev = pd.Timestamp(first) - pd.offsets.BDay(1)
         s = pd.concat([pd.Series({str(prev.date()): 1e9}), s]).sort_index()

@@ -60,6 +60,7 @@ h2{font:700 15px/1.3 var(--f-body);margin:0 0 10px;letter-spacing:.04em}
 .tile .k{font-size:12px;color:var(--mut);letter-spacing:.04em}
 .tile .v{font:600 22px/1.3 var(--f-num);font-variant-numeric:tabular-nums;margin-top:2px}
 .tile .s{font-size:12px;color:var(--mut)}
+.tile.wide{grid-column:1/-1}
 section{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;min-width:0}
 .up{color:var(--up)} .down{color:var(--down)} .mut{color:var(--mut)} .warnc{color:var(--warn)}
 .scroll{overflow-x:auto;margin-inline:-14px;padding-inline:14px}
@@ -114,8 +115,7 @@ def pct(x, d=1):
 
 TIMELINE = [("2026-10-19", "Google 課程完成證明寄出(截止)"),
             ("2026-10-21", "開放上傳 ETF 投資策略說明文件(到 10/26)"),
-            ("2026-10-23", "Agent 用週五收盤提前產生第一天 D-Plan"),
-            ("2026-10-25", "19:35 第一天 D-Plan 推到手機 → 上傳並送出"),
+            ("2026-10-23", "颱風假,休市"),
             ("2026-10-26", "光復節補假,休市"),
             ("2026-10-27", "初賽第一天(08:55 截止)"),
             ("2026-11-27", "初賽最後一天"),
@@ -159,8 +159,16 @@ def build():
              ("現金比例", f"{run['cash_after']:.1%}", "上限 25%", ""),
              ("持股檔數", f"{run['holdings_after']}", f"主力 {len(run['sat'])} + 補足", ""),
              ("LLM 花費", f"${spent:.2f}", f"今天 ${today:.3f}・上限 ${llm.TOTAL_CAP:.0f}", "")]
+    # 平台名次:後台儀表板才看得到,由使用者截圖後記進 data/rank.json
+    rk = json.loads((DATA / "rank.json").read_text(encoding="utf-8")) if (DATA / "rank.json").exists() else []
+    if rk:
+        r = rk[-1]
+        tiles.append((f"平台名次({r['as_of'][5:].replace('-', '/')} 結算)", f"#{r['rank']} / {r['total']}",
+                      f"學生組 {r['student_rank']} / {r['student_total']}・平台累積 {pct(r['cum'], 2)}"
+                      f"・學生組第一 {pct(r['student_top'], 2)}", "wide"))
     H.append("<div class='tiles'>" + "".join(
-        f"<div class='tile'><div class='k'>{k}</div><div class='v {c}'>{E(v)}</div><div class='s'>{E(s)}</div></div>"
+        f"<div class='tile {'wide' if c == 'wide' else ''}'><div class='k'>{k}</div>"
+        f"<div class='v {'' if c == 'wide' else c}'>{E(v)}</div><div class='s'>{E(s)}</div></div>"
         for k, v, s, c in tiles) + "</div>")
     # 狀態
     notes = []
