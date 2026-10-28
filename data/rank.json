@@ -12,5 +12,23 @@
   "nav": 991665748.37,
   "source": "api/dashboard + api/ranking",
   "fetched": "10/28 15:59"
+ },
+ {
+  "as_of": "2026-10-28",
+  "rank": 135,
+  "total": 659,
+  "student_rank": 101,
+  "student_total": 484,
+  "cum": 0.022995,
+  "day": 0.031615,
+  "student_top": 0.05042,
+  "top": 0.053975,
+  "median": 0.002685,
+  "student_median": 0.004064,
+  "nav": 1022994818.29,
+  "prev_rank": 579,
+  "prev_student_rank": 428,
+  "source": "api/ranking",
+  "fetched": "10/28 18:05"
  }
 ]
