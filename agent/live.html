@@ -124,8 +124,9 @@ li.done .t{color:var(--faint);text-decoration:line-through;text-decoration-color
 .row:first-child{border-top:0}
 .nm{font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nm span{font:12px var(--fn);color:var(--faint);margin-left:6px}
-.bar{height:4px;border-radius:2px;background:var(--card2);overflow:hidden;margin-top:6px;max-width:180px}
-.bar i{display:block;height:100%;background:var(--accent);opacity:.7;border-radius:2px}
+.alloc{display:flex;gap:2px;height:30px;border-radius:9px;overflow:hidden;margin:0 0 6px}
+.alloc i{display:block;height:100%;min-width:2px}
+.alloc-note{display:flex;justify-content:space-between;font-size:11.5px;color:var(--faint);margin-bottom:6px}
 .meta2{font:11.5px var(--fn);color:var(--faint);margin-top:3px}
 .rt{text-align:right}
 .chg{font:700 14px var(--fn);padding:3px 8px;border-radius:8px;display:inline-block;min-width:74px;text-align:center}
@@ -171,6 +172,8 @@ li.done .t{color:var(--faint);text-decoration:line-through;text-decoration-color
   <div class="ptitle">持股</div>
   <section class="card">
     <h2><span id="holdsum"></span><div class="seg" id="seg"><button data-k="weight" class="on">權重</button><button data-k="chg">漲跌</button><button data-k="pnl">損益</button></div></h2>
+    <div class="alloc" id="alloc"></div>
+    <div class="alloc-note"><span>寬度 = 權重・顏色 = 今天漲跌</span><span id="cashn"></span></div>
     <div class="rows" id="rows"></div>
   </section>
   <p class="foot">估算 = 前一天結算持股 × 即時價 + 現金・官方數字以競技場後台為準<br>紅漲綠跌・每 30 秒更新</p>
@@ -264,12 +267,17 @@ function render(d) {
       <div class="r">學生組 <b class="n">${rk.student_rank}</b> / ${rk.student_total}<br>平台累積 <b class="n ${cls(rk.cum)}">${pct(rk.cum)}</b><br>學生組第一 <b class="n">${pct(rk.student_top)}</b></div></div>` : "");
   const max = Math.max(...d.rows.map(r => r.weight));
   const ups = d.rows.filter(r => r.chg > 0).length;
+  const tint = c => `color-mix(in srgb, ${c > 0 ? "var(--up)" : c < 0 ? "var(--down)" : "var(--faint)"} ${Math.round(28 + Math.min(Math.abs(c) / .07, 1) * 72)}%, var(--card2))`;
+  const cashW = d.cash / d.nav;
+  $("alloc").innerHTML = [...d.rows].sort((a, b) => b.weight - a.weight)
+    .map(r => `<i title="${esc(r.name)} ${(r.weight * 100).toFixed(1)}% ${pct(r.chg)}" style="flex:${r.weight};background:${tint(r.chg)}"></i>`).join("")
+    + `<i title="現金" style="flex:${cashW};background:var(--line)"></i>`;
+  $("cashn").textContent = `灰色 = 現金 ${(cashW * 100).toFixed(1)}%`;
   $("holdsum").innerHTML = `${d.rows.length} 檔・<span class="up">漲 ${ups}</span>・<span class="down">跌 ${d.rows.filter(r => r.chg < 0).length}</span>`;
   const rows = [...d.rows].sort((a, b) => b[sortKey] - a[sortKey]);
   $("rows").innerHTML = rows.map(r => `<div class="row">
     <div style="min-width:0"><div class="nm">${esc(r.name)}<span>${r.code}</span></div>
-      <div class="meta2">${(r.weight * 100).toFixed(1)}% · ${r.price.toLocaleString()}${r.live ? "" : " · 無報價"}</div>
-      <div class="bar"><i style="width:${r.weight / max * 100}%"></i></div></div>
+      <div class="meta2">${(r.weight * 100).toFixed(1)}% · ${r.price.toLocaleString()}${r.live ? "" : " · 無報價"}</div></div>
     ${spark(r.spark, r.close)}
     <div class="rt"><span class="chg ${cls(r.chg)}">${pct(r.chg)}</span><div class="pnl ${cls(r.pnl)}">${wan(r.pnl)}</div></div></div>`).join("");
 }
