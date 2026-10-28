@@ -109,33 +109,153 @@ def sampler():
         time.sleep(60 - datetime.now().second)
 
 
+CHECK = DATA / "checklist.json"
+_job = {"state": "idle", "msg": "", "trade_date": None}
+
+
+def next_trade_date(now=None):
+    """要準備的交易日:交易日 08:55 前是今天,之後是下一個交易日。"""
+    now = now or datetime.now()
+    d = now.date()
+    if not (daily.trading(d) and (now.hour, now.minute) < (8, 55)):
+        d += timedelta(days=1)
+        while not daily.trading(d):
+            d += timedelta(days=1)
+    return d
+
+
+def dplan_file(td):
+    from .dplan import team_id
+    p = ROOT / "out" / str(td) / f"D-Plan_{team_id()}_{td}.json"
+    return p if p.exists() else None
+
+
+def has_pack(td):
+    for f in (ROOT / "inbox").glob(f"DataPack_*_{td}_*.json"):
+        if "推定" not in f.name:
+            return True
+    return False
+
+
+def tasks():
+    """今天的待辦:哪些是電腦自己判斷完成,哪些要使用者打勾(存在 data/checklist.json,手機平板共用)。"""
+    td = next_trade_date()
+    open_at = td - timedelta(days=1)
+    w = f"{open_at:%m/%d} 19:30 ~ {td:%m/%d} 08:55"
+    marks = json.loads(CHECK.read_text(encoding="utf-8")).get(str(td), {}) if CHECK.exists() else {}
+    first = str(td) == FIRST_DAY
+    pack = has_pack(td) or first
+    plan = dplan_file(td)
+    items = [
+        {"key": "pack", "when": f"{open_at:%m/%d} 19:00 後", "auto": True, "done": pack,
+         "text": "第一天不用資料包(電腦已推定)" if first else "競技場「文件繳交」→「下載資料包」,在下面「上傳資料包」選那個檔案"},
+        {"key": "plan", "when": "上傳後 3~5 分鐘", "auto": True, "done": bool(plan),
+         "text": "電腦產生 D-Plan、跑完檢核(自動)"},
+        {"key": "submit", "when": w, "auto": False, "done": bool(marks.get("submit")),
+         "text": "下載 D-Plan → 競技場「每日上傳」→ 看到全數通過 → 按「送出繳交」"},
+        {"key": "record", "when": f"{td:%m/%d} 09:00 後", "auto": False, "done": bool(marks.get("record")),
+         "text": "競技場「繳交紀錄」確認有這一筆"},
+        {"key": "rank", "when": "有空時", "auto": False, "done": bool(marks.get("rank")),
+         "text": "投組儀表板(名次、累積報酬)截圖給 Claude 校正"},
+    ]
+    return {"trade_date": str(td), "window": w, "items": items, "dplan": plan.name if plan else None, "job": _job}
+
+
+def run_dplan(td):
+    _job.update(state="running", msg="產生 D-Plan 中(交易所資料還沒更新的話,每 15 分鐘重試)", trade_date=td)
+    try:
+        daily.dplan_job()
+        ok = dplan_file(td) is not None
+        _job.update(state="done" if ok else "error", msg="D-Plan 已產生,檢核通過" if ok else "沒有產生 D-Plan,看推播的原因")
+    except BaseException as e:                       # dplan_job 失敗時 sys.exit(1)
+        _job.update(state="error", msg=f"產生失敗({type(e).__name__}),推播有原因")
+
+
 class H(BaseHTTPRequestHandler):
-    def do_GET(self):
-        if self.path.startswith("/api"):
-            try:
-                body, ctype = json.dumps(snapshot(), ensure_ascii=False).encode("utf-8"), "application/json"
-            except Exception as e:
-                self.send_error(500, str(e))
-                return
-        else:
-            body, ctype = PAGE.read_bytes(), "text/html"
-        self.send_response(200)
+    def send(self, body, ctype="application/json", code=200, extra=None):
+        if isinstance(body, (dict, list)):
+            body = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
         self.send_header("Content-Type", ctype + "; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
+
+    def do_GET(self):
+        try:
+            if self.path.startswith("/api"):
+                return self.send(snapshot())
+            if self.path.startswith("/tasks"):
+                return self.send(tasks())
+            if self.path.startswith("/dplan"):
+                p = dplan_file(next_trade_date())
+                if not p:
+                    return self.send({"error": "還沒有 D-Plan"}, code=404)
+                return self.send(p.read_bytes(), "application/json", extra={
+                    "Content-Disposition": f'attachment; filename="{p.name}"'})
+        except Exception as e:
+            return self.send({"error": str(e)}, code=500)
+        name = self.path.lstrip("/").split("?")[0]
+        types = {".png": "image/png", ".js": "text/javascript", ".webmanifest": "application/manifest+json"}
+        p = STATIC / name
+        if name and p.suffix in types and p.parent == STATIC and p.exists():
+            return self.send(p.read_bytes(), types[p.suffix])
+        self.send(PAGE.read_bytes(), "text/html")
+
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > 5_000_000:
+            return self.send({"error": "檔案太大"}, code=413)
+        raw = self.rfile.read(n)
+        if self.path.startswith("/check"):
+            j = json.loads(raw)
+            data = json.loads(CHECK.read_text(encoding="utf-8")) if CHECK.exists() else {}
+            data.setdefault(j["trade_date"], {})[j["key"]] = bool(j["done"])
+            CHECK.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+            return self.send(tasks())
+        if self.path.startswith("/upload"):
+            from .dplan import team_id
+            try:
+                j = json.loads(raw.decode("utf-8-sig"))
+            except Exception:
+                return self.send({"error": "不是 JSON,請選競技場下載的資料包"}, code=400)
+            team = team_id()
+            if j.get("doc_type") != "DataPack" or j.get("team_id") != team:
+                return self.send({"error": f"不是我們隊的資料包(類型 {j.get('doc_type')}、隊伍 {j.get('team_id')})"}, code=400)
+            if _job["state"] == "running":
+                return self.send({"error": "上一份還在產生中,等一下再傳"}, code=409)
+            (ROOT / "inbox").mkdir(exist_ok=True)
+            dst = ROOT / "inbox" / f"DataPack_{team}_{j['trade_date']}_{j.get('generated_at', '').replace(':', '')[:19]}.json"
+            dst.write_bytes(raw)
+            threading.Thread(target=run_dplan, args=(j["trade_date"],), daemon=True).start()
+            return self.send({"ok": f"收到 {j['trade_date']} 的資料包(結算日 {j.get('as_of_date')}),開始產生 D-Plan"})
+        self.send({"error": "not found"}, code=404)
 
     def log_message(self, *a):
         pass
 
 
+class Server(ThreadingHTTPServer):
+    # Windows 的 SO_REUSEADDR 會讓第二個程序也綁得上同一個埠(排程每 10 分鐘就多開一個);改用獨占
+    allow_reuse_address = False
+
+    def server_bind(self):
+        import socket
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 PAGE = Path(__file__).with_name("live.html")
+STATIC = Path(__file__).with_name("live_static")
 
 
 def main():
     getattr(sys.stdout, "reconfigure", lambda **k: None)(encoding="utf-8")
     try:
-        srv = ThreadingHTTPServer(("127.0.0.1", PORT), H)
+        srv = Server(("127.0.0.1", PORT), H)
     except OSError:
         print(f"埠 {PORT} 已在使用(已經在跑了)")
         return
