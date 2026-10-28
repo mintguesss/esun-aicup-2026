@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>即時淨值</title>
+<style>
+/* 台股慣例紅漲綠跌;和 claude.ai 儀表板同一套配色 */
+:root{
+  --bg:#f3f4f7; --surface:#fff; --ink:#1b2130; --mut:#5f6678; --line:#dfe2ea;
+  --accent:#2b3a67; --accent-soft:#2b3a6714; --up:#c62f3b; --down:#13805a; --warn:#b26a00; --bench:#8a90a0;
+  --f-body:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;
+  --f-num:ui-monospace,"JetBrains Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12151d; --surface:#1a1f2a; --ink:#e7e9f0; --mut:#9aa1b2; --line:#2a3040;
+  --accent:#9fb0ea; --accent-soft:#9fb0ea1c; --up:#ff6b74; --down:#3fcf95; --warn:#f2b44c; --bench:#7d8394; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12151d; --surface:#1a1f2a; --ink:#e7e9f0; --mut:#9aa1b2; --line:#2a3040;
+  --accent:#9fb0ea; --accent-soft:#9fb0ea1c; --up:#ff6b74; --down:#3fcf95; --warn:#f2b44c; --bench:#7d8394; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--f-body)}
+.wrap{max-width:860px;margin:0 auto;padding:16px 16px 40px;display:grid;gap:12px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+h1{font-size:20px;margin:0}
+h2{font-size:14px;margin:0 0 8px;letter-spacing:.04em}
+.meta{color:var(--mut);font-size:12.5px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--down);margin-right:5px}
+.dot.off{background:var(--mut)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:640px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile,section{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.tile .k{font-size:12px;color:var(--mut)}
+.tile .v{font:600 22px/1.3 var(--f-num);font-variant-numeric:tabular-nums}
+.tile .s{font-size:12px;color:var(--mut)}
+.wide{grid-column:1/-1}
+.up{color:var(--up)} .down{color:var(--down)}
+.scroll{overflow-x:auto;margin-inline:-14px;padding-inline:14px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:500;color:var(--mut);font-size:12px;cursor:pointer}
+th:first-child,td:first-child{text-align:left}
+td.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.code{color:var(--mut);font-family:var(--f-num);font-size:12px;margin-left:4px}
+svg{width:100%;height:auto;display:block}
+.grid{stroke:var(--line)} .ax{fill:var(--mut);font:11px var(--f-num)}
+.navl{fill:none;stroke:var(--accent);stroke-width:2.5} .benchl{fill:none;stroke:var(--bench);stroke-width:2;stroke-dasharray:5 4}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-top:6px}
+.sw{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px}
+.err{color:var(--warn);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>主動台股成長動能・即時</h1><div class="meta" id="meta">讀取中…</div></header>
+  <div class="tiles" id="tiles"></div>
+  <section><h2>今天盤中(和前一天結算比)</h2><div id="chart"></div>
+    <div class="legend"><span><i class="sw" style="background:var(--accent)"></i>我們</span><span><i class="sw" style="background:var(--bench)"></i>0050</span></div></section>
+  <section><h2>持股(依前一天結算的股數)</h2><div class="scroll"><table id="tbl"></table></div></section>
+  <p class="meta" style="text-align:center">估算:前一天結算持股 × 即時價 + 現金。官方淨值與名次以競技場後台為準・紅漲綠跌・每 30 秒更新</p>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const pct = (x, d = 2) => x == null ? "—" : (x > 0 ? "+" : "") + (x * 100).toFixed(d) + "%";
+const cls = x => x > 0 ? "up" : x < 0 ? "down" : "";
+const yi = x => (x / 1e8).toFixed(3) + " 億";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+let sortKey = "weight";
+
+function tile(k, v, s, c = "", wide = false) {
+  return `<div class="tile${wide ? " wide" : ""}"><div class="k">${k}</div><div class="v ${c}">${v}</div><div class="s">${s}</div></div>`;
+}
+
+function chart(s) {
+  if (!s.length) return '<p class="meta">開盤後每分鐘記一筆(09:00~13:30)。</p>';
+  const W = 720, Hh = 220, L = 50, R = 10, T = 12, B = 28;
+  const ys = s.flatMap(p => [p[1], p[2]]).concat([0]);
+  let lo = Math.min(...ys), hi = Math.max(...ys);
+  if (hi - lo < 0.004) { hi += 0.002; lo -= 0.002; }
+  const m = (hi - lo) * 0.1; lo -= m; hi += m;
+  const toMin = t => { const [h, mm] = t.split(":").map(Number); return h * 60 + mm; };
+  const x = t => L + (toMin(t) - 540) / 270 * (W - L - R);
+  const y = v => T + (hi - v) / (hi - lo) * (Hh - T - B);
+  let g = "";
+  for (let i = 0; i <= 4; i++) {
+    const v = lo + (hi - lo) * i / 4;
+    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${L - 6}" y="${y(v) + 4}" class="ax" text-anchor="end">${pct(v, 1)}</text>`;
+  }
+  ["09:00", "10:00", "11:00", "12:00", "13:00"].forEach(t => g += `<text x="${x(t)}" y="${Hh - 8}" class="ax" text-anchor="middle">${t}</text>`);
+  const line = k => s.map(p => `${x(p[0]).toFixed(1)},${y(p[k]).toFixed(1)}`).join(" ");
+  return `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="今天盤中走勢">${g}<polyline points="${line(2)}" class="benchl"/><polyline points="${line(1)}" class="navl"/></svg>`;
+}
+
+function table(rows) {
+  const cols = [["name", "股票"], ["weight", "權重"], ["price", "現價"], ["chg", "今天"], ["pnl", "損益(萬)"]];
+  const r = [...rows].sort((a, b) => sortKey === "name" ? a.code.localeCompare(b.code) : b[sortKey] - a[sortKey]);
+  return "<tr>" + cols.map(([k, t]) => `<th data-k="${k}">${t}${k === sortKey ? " ▾" : ""}</th>`).join("") + "</tr>" +
+    r.map(x => `<tr><td>${esc(x.name)}<span class="code">${x.code}</span>${x.live ? "" : " <span class='meta'>(無報價)</span>"}</td>
+      <td class="n">${(x.weight * 100).toFixed(1)}%</td><td class="n">${x.price.toLocaleString()}</td>
+      <td class="n ${cls(x.chg)}">${pct(x.chg)}</td><td class="n ${cls(x.pnl)}">${(x.pnl / 1e4).toFixed(1)}</td></tr>`).join("");
+}
+
+let last = null;
+function render(d) {
+  last = d;
+  $("meta").innerHTML = `<span class="dot${d.trading ? "" : " off"}"></span>${d.trading ? "交易日" : "休市"}・${d.time}・結算基準 ${d.as_of || "—"}`;
+  const rk = d.rank;
+  $("tiles").innerHTML =
+    tile("即時淨值(估)", yi(d.nav), `前一天結算 ${yi(d.nav0)}`) +
+    tile("今天", pct(d.day), `0050 ${pct(d.bench_day)}`, cls(d.day)) +
+    tile("比賽以來", pct(d.cum), `0050 ${pct(d.bench_cum)}`, cls(d.cum)) +
+    tile("現金", (d.cash / d.nav * 100).toFixed(1) + "%", "上限 25%") +
+    (rk ? tile(`平台名次(${rk.as_of.slice(5).replace("-", "/")} 結算)`, `#${rk.rank} / ${rk.total}`,
+      `學生組 ${rk.student_rank} / ${rk.student_total}・平台累積 ${pct(rk.cum)}・學生組第一 ${pct(rk.student_top)}`, "", true) : "");
+  $("chart").innerHTML = chart(d.series);
+  $("tbl").innerHTML = table(d.rows) + (d.missing ? `<tr><td colspan="5" class="err">有 ${d.missing} 檔還沒有即時報價,用前一天收盤價</td></tr>` : "");
+}
+
+$("tbl").addEventListener("click", e => {
+  const k = e.target.closest("th")?.dataset.k;
+  if (k && last) { sortKey = k; render(last); }
+});
+
+async function load() {
+  try {
+    const r = await fetch("api", {cache: "no-store"});
+    if (!r.ok) throw new Error(r.status);
+    render(await r.json());
+  } catch (e) {
+    $("meta").innerHTML = `<span class="err">連不上家裡電腦(${esc(e.message)}),30 秒後重試</span>`;
+  }
+}
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>
