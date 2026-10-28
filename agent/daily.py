@@ -341,7 +341,7 @@ def _mis_quotes(codes):
     out = {}
     codes = list(codes)
     for i in range(0, len(codes), 20):
-        ch = "|".join(f"{'otc' if c in otc else 'tse'}_{c.lower()}.tw" for c in codes[i:i + 20])
+        ch = "|".join(f"{'otc' if c in otc else 'tse'}_{c}.tw" for c in codes[i:i + 20])
         req = urllib.request.Request("https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=" + ch,
                                      headers={"User-Agent": "Mozilla/5.0"})
         try:

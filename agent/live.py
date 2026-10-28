@@ -51,12 +51,80 @@ def bench_base():
     return float(c[c.index < FIRST_DAY].iloc[-1])
 
 
+ETF = "00981A"                     # 主動統一台股增長:同為主動式台股 ETF,拿來對照
+
+
+def etf_base():
+    """00981A 在第一個交易日前最後一個收盤(Yahoo 原始收盤,和 MIS 即時價同口徑),存檔後不再抓。"""
+    f = DATA / "etf_base.json"
+    if f.exists():
+        return json.loads(f.read_text(encoding="utf-8"))["close"]
+    import yfinance as yf
+    d = yf.download(f"{ETF}.TW", end=FIRST_DAY, period="1mo", progress=False, auto_adjust=False)
+    c = d["Close"].squeeze()
+    c = c[d["Volume"].squeeze() > 0]                      # 颱風假那根成交量 0 的不算
+    v = float(c.iloc[-1])
+    f.write_text(json.dumps({"code": ETF, "date": str(c.index[-1].date()), "close": v}), encoding="utf-8")
+    return v
+
+
+_intra = {"t": 0.0, "data": None}
+
+
+def intraday(codes):
+    """今天的 5 分鐘線(Yahoo,約延遲幾分鐘):{代號: [(HH:MM, 收盤)]}。5 分鐘快取;今天還沒開盤就回傳空的。"""
+    if _intra["data"] is not None and time.time() - _intra["t"] < 300:
+        return _intra["data"]
+    import yfinance as yf
+    sym = {r["symbol"].split(".")[0]: r["symbol"] for r in universe.load()}
+    tick = {c: sym.get(c, f"{c}.TW") for c in codes}
+    out = {}
+    try:
+        df = yf.download(list(tick.values()), period="1d", interval="5m", progress=False, auto_adjust=False,
+                         group_by="ticker", threads=True)
+        today = str(date.today())
+        for c, s in tick.items():
+            try:
+                cl = df[s]["Close"].dropna()
+            except KeyError:
+                continue
+            cl = cl[[str(i.date()) == today for i in cl.index]]
+            out[c] = [(i.strftime("%H:%M"), round(float(v), 4)) for i, v in cl.items()]
+    except Exception as e:
+        print(f"[warn] 盤中 5 分鐘線失敗:{e}", flush=True)
+    _intra.update(t=time.time(), data=out)
+    return out
+
+
+def intraday_series(intra, hold, cash, nav0, prev, live):
+    """用 5 分鐘線重建今天的淨值走勢:[[HH:MM, 我們, 0050, 00981A], ...](漲跌,相對前一天結算)。"""
+    times = sorted({hm for v in intra.values() for hm, _ in v})
+    if not times:
+        return []
+    last = {c: prev.get(c) for c in list(hold) + ["0050", ETF]}
+    by = {c: dict(v) for c, v in intra.items()}
+    out = []
+    for hm in times:
+        for c in last:
+            if hm in by.get(c, {}):
+                last[c] = by[c][hm]
+        nav = cash + sum(n * (last[c] or close) for c, (n, close) in hold.items())
+        rel = lambda c: (last[c] / prev[c] - 1) if last.get(c) and prev.get(c) else 0
+        out.append([hm, round(nav / nav0 - 1, 6), round(rel("0050"), 6), round(rel(ETF), 6)])
+    # 最後補一點即時價(Yahoo 少了尾盤集合競價那段)
+    hm = min(datetime.now().strftime("%H:%M"), "13:30")
+    if live and hm > out[-1][0]:
+        out.append([hm] + live)
+    return out
+
+
 _BASE = None
+_EBASE = None
 _NAMES = None
 
 
 def snapshot():
-    global _BASE, _NAMES
+    global _BASE, _EBASE, _NAMES
     with _lock:
         if _cache["data"] and time.time() - _cache["t"] < CACHE_S:
             return _cache["data"]
@@ -64,8 +132,13 @@ def snapshot():
             _NAMES = {r["symbol"].split(".")[0]: r["name"] for r in universe.load()}
         if _BASE is None:
             _BASE = bench_base()
+        if _EBASE is None:
+            try:
+                _EBASE = etf_base()
+            except Exception as e:
+                print(f"[warn] {ETF} 基準價失敗:{e}", flush=True)
         as_of, cash, nav0, hold = settlement()
-        q = daily._mis_quotes(list(hold) + ["0050"])
+        q = daily._mis_quotes(list(hold) + ["0050", ETF])
         rows, mv = [], 0.0
         for c, (n, close) in hold.items():
             px = q.get(c, (close, close))[0]
@@ -76,14 +149,24 @@ def snapshot():
         for r in rows:
             r["weight"] = r["shares"] * r["price"] / nav
         rows.sort(key=lambda r: -r["weight"])
-        b = q.get("0050")
+        b, e = q.get("0050"), q.get(ETF)
+        prev = {c: close for c, (n, close) in hold.items()}
+        for c, v in (("0050", b), (ETF, e)):
+            if v:
+                prev[c] = v[1]
+        intra = intraday(list(hold) + ["0050", ETF]) if daily.trading(datetime.now().date()) else {}
+        for r in rows:
+            r["spark"] = [p for _, p in intra.get(r["code"], [])] + [r["price"]]
         rk = json.loads((DATA / "rank.json").read_text(encoding="utf-8")) if (DATA / "rank.json").exists() else []
         now = datetime.now()
         d = {"time": now.strftime("%m/%d %H:%M:%S"), "as_of": as_of, "nav": nav, "nav0": nav0, "cash": cash,
              "day": nav / nav0 - 1, "cum": nav / 1e9 - 1,
              "bench_day": b[0] / b[1] - 1 if b else None, "bench_cum": b[0] / _BASE - 1 if b else None,
+             "etf_day": e[0] / e[1] - 1 if e else None, "etf_cum": e[0] / _EBASE - 1 if e and _EBASE else None,
              "rows": rows, "missing": sum(1 for r in rows if not r["live"]), "rank": rk[-1] if rk else None,
-             "trading": daily.trading(now.date()), "series": series(now.date())}
+             "trading": daily.trading(now.date())}
+        d["series"] = intraday_series(intra, hold, cash, nav0, prev, [round(d["day"], 6), round(d["bench_day"] or 0, 6),
+                                                                      round(d["etf_day"] or 0, 6)]) or series(now.date())
         _cache.update(t=time.time(), data=d)
         return d
 
@@ -102,7 +185,8 @@ def sampler():
                 d = snapshot()
                 LIVE.mkdir(parents=True, exist_ok=True)
                 s = series(now.date())
-                s.append([now.strftime("%H:%M"), round(d["day"], 6), round(d["bench_day"] or 0, 6)])
+                s.append([now.strftime("%H:%M"), round(d["day"], 6), round(d["bench_day"] or 0, 6),
+                          round(d["etf_day"] or 0, 6)])
                 (LIVE / f"{now.date()}.json").write_text(json.dumps(s), encoding="utf-8")
             except Exception as e:
                 print(f"[warn] 取樣失敗:{e}", flush=True)

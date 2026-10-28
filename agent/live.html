@@ -33,8 +33,20 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f)}
 .n{font-family:var(--fn);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .up{color:var(--up)} .down{color:var(--down)} .mut{color:var(--mut)}
-.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 32px);display:grid;gap:14px}
-@media(min-width:900px){.wrap{max-width:1000px;grid-template-columns:1fr 1fr;align-items:start}.span{grid-column:1/-1}}
+.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 96px);display:grid;gap:14px}
+.page{display:none;gap:14px}
+.page.on{display:grid;animation:fade .18s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.ptitle{font-size:22px;font-weight:700;margin:2px 2px 0;letter-spacing:.02em}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;
+  padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);background:color-mix(in srgb,var(--bg) 82%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.tabs nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:100%;max-width:420px}
+.tabs a{display:grid;justify-items:center;gap:2px;padding:6px 0;border-radius:12px;color:var(--faint);text-decoration:none;font-size:11.5px;font-weight:500;position:relative}
+.tabs a svg{width:23px;height:23px}
+.tabs a.on{color:var(--accent)}
+.tabs a .badge{position:absolute;top:3px;left:calc(50% + 8px);min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:var(--up);color:#fff;font:700 10.5px/17px var(--fn);display:none}
+.tabs a .badge.show{display:block}
 
 /* 頂列 */
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -64,6 +76,8 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f)
 .ax{fill:var(--faint);font:10.5px var(--fn)}
 .l-nav{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
 .l-bench{fill:none;stroke:var(--bench);stroke-width:1.6;stroke-dasharray:4 4}
+.l-etf{fill:none;stroke:var(--warn);stroke-width:1.6;stroke-dasharray:1.5 3.5;stroke-linecap:round}
+.vs{display:grid;gap:2px}
 .legend{display:flex;gap:16px;font-size:12px;color:var(--mut);margin-top:6px;padding-inline:6px}
 .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
 .empty{font-size:13px;color:var(--faint);padding:22px 0 8px;text-align:center}
@@ -105,7 +119,8 @@ li.done .t{color:var(--faint);text-decoration:line-through;text-decoration-color
 .seg button{font:500 12px var(--f);color:var(--mut);background:none;border:0;padding:5px 10px;border-radius:8px;cursor:pointer}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0000002a}
 .rows{display:grid}
-.row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:11px 0;border-top:1px solid var(--line);align-items:center}
+.spark{width:72px;height:30px;display:block}
+.row{display:grid;grid-template-columns:1fr 72px auto;gap:4px 12px;padding:11px 0;border-top:1px solid var(--line);align-items:center}
 .row:first-child{border-top:0}
 .nm{font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nm span{font:12px var(--fn);color:var(--faint);margin-left:6px}
@@ -122,21 +137,27 @@ li.done .t{color:var(--faint);text-decoration:line-through;text-decoration-color
 </head>
 <body>
 <div class="wrap">
-  <div class="top span">
+  <div class="top">
     <div class="brand"><img src="icon-192.png" alt="">成長動能</div>
     <div class="chip" id="chip"><i></i><span id="chipt">連線中</span></div>
   </div>
 
+  <div class="page on" id="p-home">
   <section class="card hero">
     <div class="lbl">即時淨值(估)</div>
     <div class="big n" id="nav">—</div>
     <div class="deltas"><span class="pill n" id="day">—</span><span class="vs" id="vs"></span></div>
     <div class="chart" id="chart"></div>
-    <div class="legend"><span><i style="background:var(--accent)"></i>我們</span><span><i style="background:var(--bench)"></i>0050</span><span id="asof"></span></div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>我們</span><span><i style="background:var(--bench)"></i>0050</span><span><i style="background:var(--warn)"></i>00981A</span><span id="asof"></span></div>
   </section>
 
+  <div class="stats" id="stats"></div>
+  </div>
+
+  <div class="page" id="p-todo">
+  <div class="ptitle" id="todoh">待辦</div>
   <section class="card" id="todoCard">
-    <h2><b id="todoh">今天要做</b><span id="win"></span></h2>
+    <h2><span>繳交時間</span><span id="win"></span></h2>
     <ol class="steps" id="todo"></ol>
     <div class="actions">
       <label class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>上傳資料包<input type="file" id="file" accept=".json,application/json" hidden></label>
@@ -144,16 +165,22 @@ li.done .t{color:var(--faint);text-decoration:line-through;text-decoration-color
     </div>
     <div class="status" id="status"></div>
   </section>
+  </div>
 
-  <div class="stats" id="stats"></div>
-
+  <div class="page" id="p-hold">
+  <div class="ptitle">持股</div>
   <section class="card">
-    <h2><b>持股</b><div class="seg" id="seg"><button data-k="weight" class="on">權重</button><button data-k="chg">漲跌</button><button data-k="pnl">損益</button></div></h2>
+    <h2><span id="holdsum"></span><div class="seg" id="seg"><button data-k="weight" class="on">權重</button><button data-k="chg">漲跌</button><button data-k="pnl">損益</button></div></h2>
     <div class="rows" id="rows"></div>
   </section>
-
-  <p class="foot span">估算 = 前一天結算持股 × 即時價 + 現金・官方數字以競技場後台為準<br>紅漲綠跌・淨值每 30 秒更新</p>
+  <p class="foot">估算 = 前一天結算持股 × 即時價 + 現金・官方數字以競技場後台為準<br>紅漲綠跌・每 30 秒更新</p>
+  </div>
 </div>
+<div class="tabs"><nav>
+  <a href="#home" data-p="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></svg>總覽</a>
+  <a href="#todo" data-p="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="17" rx="3"/><path d="M8 10l2 2 4-4M8 16h8"/></svg>待辦<span class="badge" id="badge"></span></a>
+  <a href="#hold" data-p="hold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>持股</a>
+</nav></div>
 <div class="offline" id="offline">連不上家裡電腦,稍後自動重試</div>
 <script>
 const $ = id => document.getElementById(id);
@@ -167,7 +194,7 @@ let sortKey = "weight", last = null, td = null;
 function chart(s) {
   if (!s.length) return '<div class="empty">開盤後每分鐘記一筆,09:00 開始畫</div>';
   const W = 640, H = 190, L = 44, R = 8, T = 10, B = 24;
-  const ys = s.flatMap(p => [p[1], p[2]]).concat([0]);
+  const ys = s.flatMap(p => p.slice(1)).concat([0]);
   let lo = Math.min(...ys), hi = Math.max(...ys);
   if (hi - lo < .006) { const c = (hi + lo) / 2; hi = c + .003; lo = c - .003; }
   const m = (hi - lo) * .12; lo -= m; hi += m;
@@ -189,8 +216,21 @@ function chart(s) {
     <defs><linearGradient id="ga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
     ${g}<path d="${area}" fill="url(#ga)"/>
     <polyline points="${pts(2).map(p => p.join(",")).join(" ")}" class="l-bench"/>
+    ${s[0].length > 3 ? `<polyline points="${pts(3).map(p => p.join(",")).join(" ")}" class="l-etf"/>` : ""}
     <polyline points="${nav.map(p => p.join(",")).join(" ")}" class="l-nav" style="stroke:${col}"/>
     <circle cx="${ex}" cy="${ey}" r="4" fill="${col}"/><circle cx="${ex}" cy="${ey}" r="8" fill="${col}" opacity=".2"/></svg>`;
+}
+
+function spark(p, base) {
+  if (!p || p.length < 2) return '<svg class="spark"></svg>';
+  const W = 72, H = 30, all = p.concat([base]);
+  let lo = Math.min(...all), hi = Math.max(...all);
+  if (hi - lo < base * .004) { hi = base * 1.002 + (hi - base); lo = lo - base * .002; }
+  const x = i => i / (p.length - 1) * (W - 2) + 1, y = v => 2 + (hi - v) / (hi - lo) * (H - 4);
+  const col = p[p.length - 1] >= base ? "var(--up)" : "var(--down)";
+  const pts = p.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}"><line x1="0" x2="${W}" y1="${y(base)}" y2="${y(base)}" stroke="var(--faint)" stroke-dasharray="2 3" stroke-width="1"/>
+    <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 }
 
 function stat(k, v, s, c = "") {
@@ -208,30 +248,38 @@ function render(d) {
   const day = $("day");
   day.className = "pill n " + cls(d.day);
   day.textContent = `${pct(d.day)}  ${wan(d.nav - d.nav0)}`;
-  const ex = d.bench_day == null ? null : d.day - d.bench_day;
-  $("vs").innerHTML = d.bench_day == null ? "" : `0050 <b class="${cls(d.bench_day)}">${pct(d.bench_day)}</b> · 超額 <b class="${cls(ex)}">${sign(ex)}${Math.abs(ex * 100).toFixed(2)}pt</b>`;
+  const pt = x => x == null ? "—" : `${sign(x)}${Math.abs(x * 100).toFixed(2)}pt`;
+  const vsl = (name, b) => b == null ? "" : `<div>${name} <b class="${cls(b)}">${pct(b)}</b> · 我們多 <b class="${cls(d.day - b)}">${pt(d.day - b)}</b></div>`;
+  $("vs").innerHTML = vsl("0050", d.bench_day) + vsl("00981A", d.etf_day);
   $("chart").innerHTML = chart(d.series);
   $("asof").textContent = "基準 " + (d.as_of || "—").slice(5).replace("-", "/") + " 結算";
   const exc = d.bench_cum == null ? null : d.cum - d.bench_cum, rk = d.rank;
   $("stats").innerHTML =
     stat("比賽以來", pct(d.cum), `0050 ${pct(d.bench_cum)}`, cls(d.cum)) +
-    stat("贏 0050", exc == null ? "—" : `${sign(exc)}${Math.abs(exc * 100).toFixed(2)}pt`, "比賽以來累積差距", cls(exc)) +
+    stat("贏 0050", pt(exc), "比賽以來累積差距", cls(exc)) +
+    stat("贏 00981A", pt(d.etf_cum == null ? null : d.cum - d.etf_cum), `00981A 比賽以來 ${pct(d.etf_cum)}`, cls(d.etf_cum == null ? 0 : d.cum - d.etf_cum)) +
     stat("現金", (d.cash / d.nav * 100).toFixed(1) + "%", "上限 25%") +
-    stat("持股", d.rows.length + " 檔", "20~30 檔") +
+
     (rk ? `<div class="stat rank"><div><div class="k">平台名次 · ${rk.as_of.slice(5).replace("-", "/")} 結算</div><div class="v n">#${rk.rank}<span class="mut" style="font-size:15px"> / ${rk.total}</span></div></div>
       <div class="r">學生組 <b class="n">${rk.student_rank}</b> / ${rk.student_total}<br>平台累積 <b class="n ${cls(rk.cum)}">${pct(rk.cum)}</b><br>學生組第一 <b class="n">${pct(rk.student_top)}</b></div></div>` : "");
   const max = Math.max(...d.rows.map(r => r.weight));
+  const ups = d.rows.filter(r => r.chg > 0).length;
+  $("holdsum").innerHTML = `${d.rows.length} 檔・<span class="up">漲 ${ups}</span>・<span class="down">跌 ${d.rows.filter(r => r.chg < 0).length}</span>`;
   const rows = [...d.rows].sort((a, b) => b[sortKey] - a[sortKey]);
   $("rows").innerHTML = rows.map(r => `<div class="row">
     <div style="min-width:0"><div class="nm">${esc(r.name)}<span>${r.code}</span></div>
       <div class="meta2">${(r.weight * 100).toFixed(1)}% · ${r.price.toLocaleString()}${r.live ? "" : " · 無報價"}</div>
       <div class="bar"><i style="width:${r.weight / max * 100}%"></i></div></div>
+    ${spark(r.spark, r.close)}
     <div class="rt"><span class="chg ${cls(r.chg)}">${pct(r.chg)}</span><div class="pnl ${cls(r.pnl)}">${wan(r.pnl)}</div></div></div>`).join("");
 }
 
 function renderTasks(d) {
   td = d.trade_date;
   $("todoh").textContent = `${d.trade_date.slice(5).replace("-", "/")} 的 D-Plan`;
+  const left = d.items.filter(i => !i.done && i.key !== "rank").length;
+  $("badge").textContent = left;
+  $("badge").classList.toggle("show", left > 0);
   $("win").textContent = d.window;
   const firstOpen = d.items.findIndex(i => !i.done);
   $("todo").innerHTML = d.items.map((i, n) => `<li class="${i.done ? "done" : n === firstOpen ? "next" : ""}">
@@ -278,6 +326,14 @@ $("file").addEventListener("change", async e => {
   e.target.value = "";
   loadTasks();
 });
+function show() {
+  const p = (location.hash || "#home").slice(1);
+  document.querySelectorAll(".page").forEach(e => e.classList.toggle("on", e.id === "p-" + p));
+  document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.p === p));
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", show);
+show();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); loadTasks(); } });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 load(); loadTasks();
