@@ -90,6 +90,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f)
 .stat .s{font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stat.rank{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .stat.rank .v{font-size:26px}
+.stat.rank .s{white-space:normal}
 .stat.rank .r{text-align:right;font-size:12px;color:var(--mut);line-height:1.7}
 
 /* 待辦 */
@@ -231,6 +232,15 @@ function spark(p, base) {
     <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 }
 
+// 名次只有平台算得出來;平台還沒結算到最新交易日時標「待更新」,報酬改看我們自己算的
+function rankCard(rk, d) {
+  const stale = rk.as_of < d.session, md = s => s.slice(5).replace("-", "/");
+  return `<div class="stat rank"><div><div class="k">平台名次 · ${md(rk.as_of)} 結算${stale ? ` <span style="color:var(--warn)">· ${md(d.session)} 待更新</span>` : ""}</div>
+    <div class="v n">#${rk.rank}<span class="mut" style="font-size:15px"> / ${rk.total}</span></div>
+    <div class="s">${stale ? `我們最新估算 <b class="n ${cls(d.cum)}">${pct(d.cum)}</b>,平台約 16:30 結算後校正` : `平台累積 <b class="n ${cls(rk.cum)}">${pct(rk.cum)}</b>`}</div></div>
+    <div class="r">學生組 <b class="n">${rk.student_rank}</b> / ${rk.student_total}<br>學生組第一 <b class="n">${pct(rk.student_top)}</b>${rk.median != null ? `<br>全體中位數 <b class="n ${cls(rk.median)}">${pct(rk.median)}</b>` : ""}</div></div>`;
+}
+
 function stat(k, v, s, c = "") {
   return `<div class="stat"><div class="k">${k}</div><div class="v ${c}">${v}</div><div class="s">${s}</div></div>`;
 }
@@ -246,7 +256,7 @@ function render(d) {
   const day = $("day");
   day.className = "pill n " + cls(d.day);
   day.textContent = `${pct(d.day)}  ${wan(d.nav - d.nav0)}`;
-  const pt = x => x == null ? "—" : `${sign(x)}${Math.abs(x * 100).toFixed(2)}pt`;
+  const pt = x => x == null ? "—" : `${sign(x)}${Math.abs(x * 100).toFixed(2)}%`;
   const vsl = (name, b) => b == null ? "" : `<div>${name} <b class="${cls(b)}">${pct(b)}</b> · 我們多 <b class="${cls(d.day - b)}">${pt(d.day - b)}</b></div>`;
   $("vs").innerHTML = vsl("0050", d.bench_day) + vsl("00981A", d.etf_day);
   $("chart").innerHTML = chart(d.series);
@@ -258,8 +268,7 @@ function render(d) {
     stat("贏 00981A", pt(d.etf_cum == null ? null : d.cum - d.etf_cum), `00981A 比賽以來 ${pct(d.etf_cum)}`, cls(d.etf_cum == null ? 0 : d.cum - d.etf_cum)) +
     stat("現金", (d.cash / d.nav * 100).toFixed(1) + "%", "上限 25%") +
 
-    (rk ? `<div class="stat rank"><div><div class="k">平台名次 · ${rk.as_of.slice(5).replace("-", "/")} 結算</div><div class="v n">#${rk.rank}<span class="mut" style="font-size:15px"> / ${rk.total}</span></div></div>
-      <div class="r">學生組 <b class="n">${rk.student_rank}</b> / ${rk.student_total}<br>平台累積 <b class="n ${cls(rk.cum)}">${pct(rk.cum)}</b><br>學生組第一 <b class="n">${pct(rk.student_top)}</b>${rk.median != null ? `<br>全體中位數 <b class="n ${cls(rk.median)}">${pct(rk.median)}</b>` : ""}</div></div>` : "");
+    (rk ? rankCard(rk, d) : "");
   const max = Math.max(...d.rows.map(r => r.weight));
   const ups = d.rows.filter(r => r.chg > 0).length;
   $("holdsum").innerHTML = `${d.rows.length} 檔・<span class="up">漲 ${ups}</span>・<span class="down">跌 ${d.rows.filter(r => r.chg < 0).length}</span>`;

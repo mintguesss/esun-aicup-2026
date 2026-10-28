@@ -164,11 +164,22 @@ def snapshot():
              "bench_day": b[0] / b[1] - 1 if b else None, "bench_cum": b[0] / _BASE - 1 if b else None,
              "etf_day": e[0] / e[1] - 1 if e else None, "etf_cum": e[0] / _EBASE - 1 if e and _EBASE else None,
              "rows": rows, "missing": sum(1 for r in rows if not r["live"]), "rank": rk[-1] if rk else None,
-             "trading": daily.trading(now.date())}
+             "trading": daily.trading(now.date()), "session": str(last_session(now))}
         d["series"] = intraday_series(intra, hold, cash, nav0, prev, [round(d["day"], 6), round(d["bench_day"] or 0, 6),
                                                                       round(d["etf_day"] or 0, 6)]) or series(now.date())
         _cache.update(t=time.time(), data=d)
         return d
+
+
+def last_session(now):
+    """即時價對應的交易日:交易日 09:00 後是今天,否則是上一個交易日。"""
+    d = now.date()
+    if daily.trading(d) and now.hour >= 9:
+        return d
+    d -= timedelta(days=1)
+    while not daily.trading(d):
+        d -= timedelta(days=1)
+    return d
 
 
 def series(day):
