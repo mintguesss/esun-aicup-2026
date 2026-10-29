@@ -270,6 +270,21 @@ def run_dplan(td):
         _job.update(state="error", msg=f"產生失敗({type(e).__name__}),推播有原因")
 
 
+def platform_result(j):
+    """排程任務把資料包上傳競技場後回報檢核結果,推播告訴使用者要不要去按送出。"""
+    td = j.get("trade_date") or str(next_trade_date())
+    md = td[5:].replace("-", "/")
+    if j.get("ok"):
+        # 競技場的上傳檢核只存在當下那個網頁,換頁就沒了;所以這裡只是預檢,使用者要自己再上傳一次才能送出
+        daily.push(f"{md} 的 D-Plan 已自動下載資料包、產生,並在競技場預先檢核全數通過。\n"
+                   f"👉 你要做:App「今天」分頁下載 D-Plan(或用剛剛推播的附件),到競技場「文件繳交」上傳後按「送出繳交」。"
+                   f"繳交時間 {daily.window(td)}。", "AI CUP 請上傳並送出")
+    else:
+        daily.push(f"{md} 的 D-Plan 自動上傳沒完成:{j.get('text', '原因不明')}\n"
+                   f"👉 你要做:打開 App「今天」分頁照步驟手動處理。繳交時間 {daily.window(td)}。", "AI CUP 自動上傳失敗")
+    return {"ok": True}
+
+
 class H(BaseHTTPRequestHandler):
     def send(self, body, ctype="application/json", code=200, extra=None):
         if isinstance(body, (dict, list)):
@@ -288,6 +303,8 @@ class H(BaseHTTPRequestHandler):
                 return self.send(snapshot(force="force" in self.path))
             if self.path.startswith("/tasks"):
                 return self.send(tasks())
+            if self.path.startswith("/bridge"):
+                return self.send((Path(__file__).parent / "bridge.html").read_bytes(), "text/html")
             if self.path.startswith("/dplan"):
                 p = dplan_file(next_trade_date())
                 if not p:
@@ -330,6 +347,11 @@ class H(BaseHTTPRequestHandler):
             dst.write_bytes(raw)
             threading.Thread(target=run_dplan, args=(j["trade_date"],), daemon=True).start()
             return self.send({"ok": f"收到 {j['trade_date']} 的資料包(結算日 {j.get('as_of_date')}),開始產生 D-Plan"})
+        if self.path.startswith("/rank"):
+            from .rank import update
+            return self.send({"ok": update(json.loads(raw))})
+        if self.path.startswith("/result"):
+            return self.send(platform_result(json.loads(raw)))
         self.send({"error": "not found"}, code=404)
 
     def log_message(self, *a):

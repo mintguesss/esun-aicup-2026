@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI CUP 橋接:等待中</title>
+<style>
+:root{--bg:#fff;--fg:#1b1f24;--mut:#667;--ok:#0a7d3c;--bad:#c62828}
+@media (prefers-color-scheme:dark){:root{--bg:#111418;--fg:#e8eaed;--mut:#99a;--ok:#5fd38d;--bad:#ff7a7a}}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,"Noto Sans TC",sans-serif;margin:0;padding:16px;max-width:720px}
+#log{white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:13px;margin-top:14px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.mut{color:var(--mut)}
+</style>
+</head>
+<body>
+<!-- 競技場網頁的 CSP 只准連自己、內建瀏覽器也不准程式開新分頁,所以在同一個分頁裡來回切網址,
+     資料放在網址 # 後面(不會送到任何伺服器):
+       競技場 → /bridge#in=   排行榜、今日繳交狀態、資料包
+       /bridge → 競技場/docs#aicup=   壓縮後的 D-Plan(競技場那邊注入的 JS 放進上傳欄位)
+       競技場 → /bridge#res=  檢核結果
+     只上傳檢核,絕不按「送出繳交」。 -->
+<h2>AI CUP 自動下載 / 上傳</h2>
+<div id="state" class="mut">等待中</div>
+<div id="log"></div>
+<script>
+const PLATFORM = "https://fundaiagent.esun-ai-challenge.tw";
+const TEAM = "TEAM_11886";
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const local = (path, body) => fetch(path, body === undefined ? {} : {method: "POST", body}).then(r => r.json());
+
+function log(msg, cls = "") {
+  const d = document.createElement("div");
+  d.className = cls;
+  d.textContent = `${new Date().toTimeString().slice(0, 8)} ${msg}`;
+  $("log").appendChild(d);
+}
+// 排程任務看 document.title 判斷進度:「完成」「失敗」「已交過」就結束
+function state(msg, cls = "") { $("state").textContent = msg; $("state").className = cls; document.title = `AI CUP 橋接:${msg}`; }
+
+async function result(ok, text, td) {
+  await local("/result", JSON.stringify({ok, text, trade_date: td}));
+  state(ok ? `完成 ${td} 已上傳、檢核通過,等你按送出` : `失敗 ${text}`, ok ? "ok" : "bad");
+  log(ok ? "已推播:請按送出" : `已推播失敗原因:${text}`, ok ? "ok" : "bad");
+}
+
+async function rank(pages) {
+  const all = pages.flatMap(p => p.results), meta = pages.at(-1).meta;
+  const q = a => a.map(x => +x.cum_return).sort((x, y) => x - y);
+  const c = q(all), s = q(all.filter(x => x.group === "student"));
+  const me = all.find(x => x.team === TEAM);
+  if (!me) return log("排行榜裡找不到我們隊,略過名次");
+  const r = await local("/rank", JSON.stringify({date: meta.date, settled: meta.as_of, me, total: all.length,
+    student_total: s.length, top: c.at(-1), median: c[Math.floor(c.length / 2)], student_top: s.at(-1),
+    student_median: s[Math.floor(s.length / 2)]}));
+  log(`名次:${r.ok || r.error}`);
+}
+
+async function gzip64(text) {
+  const buf = await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+  let s = "";
+  new Uint8Array(buf).forEach(b => s += String.fromCharCode(b));
+  return btoa(s);
+}
+
+async function run(inp) {
+  let td = null;
+  try {
+    state("執行中");
+    try { await rank(inp.rk.map(JSON.parse)); } catch (e) { log(`名次沒更新:${e.message}`, "bad"); }
+
+    const today = JSON.parse(inp.today);
+    td = today.window.trading_day;
+    if (!today.window.is_open) return state(`失敗 現在不在繳交時間(${today.window.state}),不推播`, "bad");
+    if (today.dplan.status !== "missing") {
+      state(`已交過 ${td}(平台狀態 ${today.dplan.status}),不用再上傳`, "ok");
+      return log("停止", "ok");
+    }
+
+    const pj = JSON.parse(inp.pack);
+    log(`資料包:交易日 ${pj.trade_date},結算日 ${pj.as_of_date},missing=${JSON.stringify(pj.missing)}`);
+    if (pj.team_id !== TEAM) return await result(false, `資料包隊伍是 ${pj.team_id}`, td);
+    if (pj.trade_date !== td) return await result(false, `資料包交易日 ${pj.trade_date} 和繳交日 ${td} 不同`, td);
+    if (pj.missing && pj.missing.length) return await result(false, `資料包還沒結算完(缺 ${pj.missing.join("、")}),晚點再下載`, td);
+
+    let up;
+    for (let k = 0; k < 40; k++) {                    // 上一份還在產生(409)就等
+      up = await local("/upload", inp.pack);
+      if (!up.error || !up.error.includes("產生中")) break;
+      await sleep(15000);
+    }
+    if (up.error) return await result(false, up.error, td);
+    log(up.ok);
+
+    state("產生 D-Plan 中");
+    let t;
+    for (let k = 0; k < 240; k++) {                   // 交易所資料沒更新會每 15 分鐘重試,最多等 60 分鐘
+      await sleep(10000);
+      t = await local("/tasks");
+      if (t.job.trade_date === td && t.job.state !== "running") break;
+    }
+    log(`D-Plan:${t.job.msg}`);
+    if (t.job.state !== "done") return await result(false, t.job.msg, td);
+
+    const plan = await fetch("/dplan");
+    const name = (plan.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1];
+    if (!plan.ok || !name || !name.includes(td)) return await result(false, `找不到 ${td} 的 D-Plan 檔`, td);
+    const b64 = await gzip64(await plan.text());
+    state("切到競技場上傳");
+    location.href = `${PLATFORM}/docs#aicup=${encodeURIComponent(b64)}&name=${encodeURIComponent(name)}&td=${td}`;
+  } catch (e) {
+    await result(false, e.message, td);
+  }
+}
+
+const h = new URLSearchParams(location.hash.slice(1));
+history.replaceState(null, "", location.pathname);   // 資料用完就從網址拿掉
+if (h.get("in")) run(JSON.parse(h.get("in")));
+else if (h.get("res")) {
+  const r = JSON.parse(h.get("res"));
+  log(`檢核結果:${r.text}`);
+  result(r.ok, r.text, r.trade_date);
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,7 @@
-"""把排程任務從平台排行榜 API 抓到的 JSON 寫進 data/rank.json,並推播名次。
+"""把競技場排行榜 API 的摘要寫進 data/rank.json,並推播名次。
 
-用法:python -X utf8 scripts/rank_update.py '<javascript_tool 回傳的 JSON 字串>'
+排程任務在競技場網頁裡執行 JS 抓排行榜,POST 到 live 伺服器的 /rank,這裡處理。
+也可以手動:python -X utf8 -m agent.rank '<JSON>'
 JSON 欄位:date, settled(UTC ISO), me{rank, group_rank, cum_return, day_return, aum},
           total, student_total, top, median, student_top, student_median(% 單位)
 """
@@ -9,19 +10,16 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-from agent.daily import push  # noqa: E402
+from .daily import push
 
-F = ROOT / "data" / "rank.json"
+F = Path(__file__).resolve().parents[1] / "data" / "rank.json"
 
 
-def main(raw):
-    j = json.loads(raw)
+def update(j):
+    """寫入一筆新的名次並推播;平台還沒結算新的一天就不動。回傳一行結果。"""
     hist = json.loads(F.read_text(encoding="utf-8"))
     if hist and hist[-1]["as_of"] >= j["date"]:
-        print(f"平台還沒更新(仍是 {j['date']})")
-        return
+        return f"平台還沒更新(仍是 {j['date']})"
     me, prev = j["me"], (hist[-1] if hist else {})
     settled = datetime.fromisoformat(j["settled"].replace("Z", "+00:00")).astimezone(timezone(timedelta(hours=8)))
     row = {"as_of": j["date"], "rank": me["rank"], "total": j["total"],
@@ -39,8 +37,8 @@ def main(raw):
          f"(前一次 #{prev.get('rank', '—')}),學生組 {row['student_rank']}/{row['student_total']}。\n"
          f"今天 {p(row['day'])},累積 {p(row['cum'])};學生組第一 {p(row['student_top'])}、中位數 {p(row['student_median'])}。",
          "AI CUP 名次更新")
-    print(f"已更新 {j['date']}:#{row['rank']}/{row['total']},學生組 {row['student_rank']}/{row['student_total']}")
+    return f"已更新 {j['date']}:#{row['rank']}/{row['total']},學生組 {row['student_rank']}/{row['student_total']}"
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    print(update(json.loads(sys.argv[1])))
