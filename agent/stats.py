@@ -168,6 +168,10 @@ def build(live=None):
         for k in ("rank", "total", "student_rank", "student_total", "median", "top", "student_median", "student_top"):
             x[k] = r.get(k)
 
+    if today:                                       # 盤中:把今天用即時價估的那一天接在最後
+        days.append({"date": live["session"], "nav": nav, "ret": live["day"], "cum": nav / NAV0 - 1,
+                     "cash": live["cash"] / nav, "turnover": 0.0, "fees": 0.0, "n": len(today), "trades": 0,
+                     "bench": live.get("bench_cum"), "etf": live.get("etf_cum"), "live": True})
     navs = [NAV0] + [x["nav"] for x in days]
     peak, mdd = navs[0], 0.0
     for v in navs:
