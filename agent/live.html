@@ -41,7 +41,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f)
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;
   padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);background:color-mix(in srgb,var(--bg) 82%,transparent);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
-.tabs nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:100%;max-width:420px}
+.tabs nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;max-width:480px}
 .tabs a{display:grid;justify-items:center;gap:2px;padding:6px 0;border-radius:12px;color:var(--faint);text-decoration:none;font-size:11.5px;font-weight:500;position:relative}
 .tabs a svg{width:23px;height:23px}
 .tabs a.on{color:var(--accent)}
@@ -143,6 +143,72 @@ li.done .t{color:var(--faint);text-decoration:line-through;text-decoration-color
 .pnl{font:12px var(--fn);margin-top:3px}
 .foot{font-size:11.5px;color:var(--faint);text-align:center;line-height:1.7}
 .offline{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);background:var(--card2);border:1px solid var(--line);color:var(--warn);font-size:13px;padding:8px 14px;border-radius:999px;display:none;box-shadow:var(--shadow)}
+
+/* 統計頁 */
+:root{--c4:#c49bff}
+:root[data-theme="light"]{--c4:#7b3fd1}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--c4:#7b3fd1}}
+.sgrid{display:grid;gap:14px;min-width:0}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.l-med{fill:none;stroke:var(--c4);stroke-width:1.6;stroke-dasharray:2 4;stroke-linecap:round}
+.l-top{fill:none;stroke:var(--faint);stroke-width:1.2;stroke-dasharray:6 4}
+.dotp{stroke:var(--card);stroke-width:2}
+.hbars{display:grid;gap:7px}
+.hb{display:grid;grid-template-columns:92px 1fr 72px;gap:10px;align-items:center;font-size:13px}
+.hb .nm2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb .tr{position:relative;height:14px}
+.hb .tr::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--line)}
+.hb .bar{position:absolute;top:0;bottom:0;border-radius:4px}
+.hb .v{font:12.5px var(--fn);text-align:right}
+.tblw{overflow-x:auto;margin:0 -18px;padding:0 18px}
+table.t{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+table.t th{font-weight:500;color:var(--mut);font-size:12px;text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;position:sticky;top:0;background:var(--card)}
+table.t th:first-child,table.t td:first-child{text-align:left;padding-left:0}
+table.t th.on{color:var(--accent)}
+table.t td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);font-family:var(--fn);font-variant-numeric:tabular-nums}
+table.t td:first-child{font-family:var(--f)}
+table.t td .c{font:11.5px var(--fn);color:var(--faint);margin-left:6px}
+table.t tr.sel td{background:var(--card2)}
+table.t tbody tr.stock{cursor:pointer}
+table.t tbody tr.stock:hover td{background:var(--card2)}
+.tag{display:inline-block;font:500 11px var(--f);padding:2px 7px;border-radius:6px;background:var(--card2);color:var(--mut);border:1px solid var(--line)}
+.tag.on{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
+.detail td{background:var(--card2);white-space:normal}
+.detail .dd{display:grid;gap:10px;padding:4px 0;font-family:var(--f);text-align:left}
+.mini{display:flex;gap:6px;flex-wrap:wrap}
+.mini span{font:12px var(--fn);padding:3px 8px;border-radius:7px;background:var(--card)}
+.note{font-size:12px;color:var(--faint);line-height:1.7;margin:10px 0 0}
+
+/* 電腦版:左側導覽、多欄排版 */
+@media (min-width:1024px){
+  body{padding-left:228px}
+  .tabs{top:0;bottom:0;right:auto;width:228px;display:block;padding:26px 14px;border-top:0;border-right:1px solid var(--line);background:var(--card)}
+  .tabs::before{content:"成長動能";display:block;font-weight:700;font-size:17px;padding:0 14px 22px;letter-spacing:.04em}
+  .tabs nav{grid-template-columns:1fr;max-width:none;gap:4px}
+  .tabs a{display:flex;align-items:center;gap:12px;padding:11px 14px;font-size:14.5px;color:var(--mut)}
+  .tabs a:hover{background:var(--card2)}
+  .tabs a.on{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+  .tabs a svg{width:20px;height:20px}
+  .tabs a .badge{position:static;margin-left:auto}
+  .brand{visibility:hidden}
+  .wrap{max-width:1360px;padding:26px 40px 56px;gap:18px}
+  .page{gap:18px}
+  .ptitle{font-size:26px}
+  .card{padding:22px 24px}
+  .tblw{margin:0 -24px;padding:0 24px}
+  #p-home.on{grid-template-columns:minmax(0,1.75fr) minmax(330px,1fr);align-items:start}
+  #p-home .hero{grid-row:span 2}
+  .hero .big{font-size:54px}
+  .stat .v{font-size:24px}
+  #p-hold .rows{grid-template-columns:1fr 1fr;column-gap:36px}
+  #p-hold .row:nth-child(2){border-top:0}
+  #p-todo{max-width:780px}
+  .offline{left:calc(50% + 114px)}
+  .kpis{grid-template-columns:repeat(4,1fr);gap:14px}
+  .sgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .sgrid .full{grid-column:1/-1}
+}
+@media (min-width:1500px){.kpis{grid-template-columns:repeat(8,1fr)}}
 </style>
 </head>
 <body>
@@ -187,11 +253,31 @@ li.done .t{color:var(--faint);text-decoration:line-through;text-decoration-color
   </section>
   <p class="foot">估算 = 前一天結算持股 × 即時價 + 現金・官方數字以競技場後台為準<br>紅漲綠跌・每 30 秒更新</p>
   </div>
+
+  <div class="page" id="p-stats">
+  <div class="ptitle">統計<span class="mut" id="sasof" style="font-size:13px;font-weight:400;margin-left:10px"></span></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="sgrid">
+    <section class="card full"><h2><b>累積報酬走勢</b><span>每日結算</span></h2><div class="chart" id="cumc"></div>
+      <div class="legend" style="flex-wrap:wrap"><span><i style="background:var(--accent)"></i>我們</span><span><i style="background:var(--bench)"></i>0050</span><span><i style="background:var(--warn)"></i>00981A</span><span><i style="background:var(--c4)"></i>全體中位數</span><span><i style="background:var(--faint)"></i>全體第一</span></div></section>
+    <section class="card"><h2><b>每日報酬</b><span>我們 vs 0050</span></h2><div class="chart" id="dayc"></div>
+      <div class="legend"><span><i style="background:var(--up)"></i>我們(紅賺綠賠)</span><span><i style="background:var(--bench)"></i>0050</span></div></section>
+    <section class="card"><h2><b>名次走勢</b><span>越上面越前面</span></h2><div class="chart" id="rankc"></div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>全體(前 %)</span><span><i style="background:var(--warn)"></i>學生組(前 %)</span></div></section>
+    <section class="card"><h2><b>個股損益貢獻</b><span id="contribh"></span></h2><div class="hbars" id="contrib"></div></section>
+    <section class="card"><h2><b>每日明細</b><span>淨值、現金、週轉</span></h2><div class="tblw"><table class="t" id="dayt"></table></div></section>
+    <section class="card full"><h2><b>個股明細</b><div class="seg" id="sseg"><button data-f="all" class="on">全部</button><button data-f="held">持有中</button><button data-f="sold">已出清</button></div></h2>
+      <div class="tblw"><table class="t" id="stockt"></table></div>
+      <p class="note">點一列看每天損益與進出紀錄・成本用平均成本法・成交價用當日官方均價,和現金實際變動的差額(手續費、稅、滑價)依成交金額分攤,所以每檔損益加總剛好等於平台淨值變化</p></section>
+    <section class="card full"><h2><b>交易紀錄</b><span id="trh"></span></h2><div class="tblw"><table class="t" id="tradet"></table></div></section>
+  </div>
+  </div>
 </div>
 <div class="tabs"><nav>
   <a href="#home" data-p="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></svg>總覽</a>
   <a href="#todo" data-p="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="17" rx="3"/><path d="M8 10l2 2 4-4M8 16h8"/></svg>待辦<span class="badge" id="badge"></span></a>
   <a href="#hold" data-p="hold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>持股</a>
+  <a href="#stats" data-p="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/></svg>統計</a>
 </nav></div>
 <div class="offline" id="offline">連不上家裡電腦,稍後自動重試</div>
 <script>
@@ -364,8 +450,154 @@ $("file").addEventListener("change", async e => {
   e.target.value = "";
   loadTasks();
 });
+// ---- 統計頁 ----
+let sd = null, sFilter = "all", sSort = ["pnl", -1], sOpen = null;
+const md = s => s.slice(5).replace("-", "/");
+const yi = x => x >= 1e8 ? (x / 1e8).toFixed(3) + " 億" : wan(x).replace(/^[+−]/, "");
+
+// 每日折線:labels 是 x 軸,lines 是 [{v:[...], cls}],null 的點跳過
+function lineChart(labels, lines, {fmt = v => pct(v, 1), invert = false, H = 210, W = 640} = {}) {
+  const L = 48, R = 16, T = 12, B = 26;
+  const ys = lines.flatMap(l => l.v).filter(v => v != null).concat(invert ? [] : [0]);
+  if (labels.length < 2 || !ys.length) return '<div class="empty">至少要兩天的結算資料</div>';
+  let lo = Math.min(...ys), hi = Math.max(...ys);
+  if (hi - lo < 1e-4) { hi += .005; lo -= .005; }
+  const m = (hi - lo) * .12; lo -= m; hi += m;
+  const x = i => L + i / (labels.length - 1) * (W - L - R);
+  const y = v => invert ? T + (v - lo) / (hi - lo) * (H - T - B) : T + (hi - v) / (hi - lo) * (H - T - B);
+  let g = "";
+  for (let i = 0; i <= 3; i++) {
+    const v = lo + (hi - lo) * i / 3;
+    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="g-line"/><text x="${L - 6}" y="${y(v) + 3.5}" class="ax" text-anchor="end">${fmt(v)}</text>`;
+  }
+  if (!invert && lo < 0 && hi > 0) g += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" class="g-zero"/>`;
+  const step = Math.ceil(labels.length / 8);
+  labels.forEach((t, i) => { if (i % step === 0 || i === labels.length - 1) g += `<text x="${x(i)}" y="${H - 7}" class="ax" text-anchor="${i === 0 ? "start" : i === labels.length - 1 ? "end" : "middle"}">${t}</text>`; });
+  const body = lines.map(l => {
+    const pts = l.v.map((v, i) => v == null ? null : [x(i), y(v), v, i]).filter(Boolean);
+    if (!pts.length) return "";
+    const dots = l.dots ? pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.6" class="dotp" style="fill:${l.color}"><title>${labels[p[3]]} ${fmt(p[2])}</title></circle>`).join("") : "";
+    return `<polyline points="${pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ")}" class="${l.cls}"${l.color ? ` style="stroke:${l.color}"` : ""}/>${dots}`;
+  }).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img">${g}${body}</svg>`;
+}
+
+function dayBars(days, W = 640) {
+  if (!days.length) return '<div class="empty">還沒有結算資料</div>';
+  const H = 210, L = 48, R = 12, T = 12, B = 26;
+  const ys = days.flatMap(d => [d.ret, d.bench_day ?? 0]).concat([0]);
+  let lo = Math.min(...ys), hi = Math.max(...ys);
+  const m = (hi - lo) * .15 || .005; lo -= m; hi += m;
+  const y = v => T + (hi - v) / (hi - lo) * (H - T - B), gw = (W - L - R) / days.length, bw = Math.min(26, gw * .32);
+  let g = "";
+  for (let i = 0; i <= 3; i++) { const v = lo + (hi - lo) * i / 3; g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="g-line"/><text x="${L - 6}" y="${y(v) + 3.5}" class="ax" text-anchor="end">${pct(v, 1)}</text>`; }
+  g += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" style="stroke:var(--faint)"/>`;
+  days.forEach((d, i) => {
+    const cx = L + gw * (i + .5), bar = (v, x0, col, t) => v == null ? "" :
+      `<rect x="${x0}" y="${Math.min(y(v), y(0))}" width="${bw}" height="${Math.max(1, Math.abs(y(v) - y(0)))}" rx="3" fill="${col}"><title>${md(d.date)} ${t} ${pct(v)}</title></rect>`;
+    g += bar(d.ret, cx - bw - 1, d.ret >= 0 ? "var(--up)" : "var(--down)", "我們") + bar(d.bench_day, cx + 1, "var(--bench)", "0050");
+    g += `<text x="${cx}" y="${H - 7}" class="ax" text-anchor="middle">${md(d.date)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`;
+}
+
+function renderStats(d) {
+  sd = d;
+  const s = d.summary, days = d.days;
+  // 0050 每日漲跌(從累積換回來)
+  days.forEach((x, i) => { const p = i ? days[i - 1].bench : 0; x.bench_day = x.bench == null || p == null ? null : (1 + x.bench) / (1 + p) - 1; });
+  $("sasof").textContent = s.as_of ? `${md(s.as_of)} 結算・第 ${s.days} 天${s.live ? `・含 ${md(s.session)} 盤中估計` : ""}` : "";
+  const k = (t, v, sub, c = "") => `<div class="stat"><div class="k">${t}</div><div class="v ${c}">${v}</div><div class="s">${sub}</div></div>`;
+  $("kpis").innerHTML =
+    k("累積報酬", pct(s.cum), `淨值 ${yi(s.nav)}`, cls(s.cum)) +
+    k("已實現損益", wan(s.realized), "已賣出部分", cls(s.realized)) +
+    k("未實現損益", wan(s.unrealized), `持有 ${s.held} 檔`, cls(s.unrealized)) +
+    k("最大回撤", pct(s.mdd), "從淨值高點算", s.mdd < 0 ? "down" : "") +
+    k("交易成本", wan(-s.fees - s.other), `手續費+稅+滑價・佔 ${(100 * (s.fees + s.other) / 1e9).toFixed(2)}%`) +
+    k("獲利檔數", `${s.winners}/${s.stocks}`, `勝率 ${s.stocks ? (100 * s.winners / s.stocks).toFixed(0) : 0}%`) +
+    k("上漲天數", `${s.win_days}/${s.days}`, s.best ? `最好 ${md(s.best.date)} ${pct(s.best.ret)}・最差 ${md(s.worst.date)} ${pct(s.worst.ret)}` : "—") +
+    k("日波動", s.vol == null ? "—" : (s.vol * 100).toFixed(2) + "%", `累積週轉 ${(s.turnover * 100).toFixed(0)}%`);
+
+  // 圖的寬度跟著卡片走,電腦版字才不會被放大
+  const cw = id => Math.max(320, Math.round($(id).clientWidth || 640));
+  const lb = ["開賽"].concat(days.map(x => md(x.date))), z = a => [0].concat(a);
+  $("cumc").innerHTML = lineChart(lb, [
+    {v: z(days.map(x => x.top)), cls: "l-top"},
+    {v: z(days.map(x => x.median)), cls: "l-med"},
+    {v: z(days.map(x => x.etf)), cls: "l-etf"},
+    {v: z(days.map(x => x.bench)), cls: "l-bench"},
+    {v: z(days.map(x => x.cum)), cls: "l-nav", color: "var(--accent)", dots: true}], {H: 250, W: cw("cumc")});
+  $("dayc").innerHTML = dayBars(days, cw("dayc"));
+  const rd = days.filter(x => x.rank);
+  $("rankc").innerHTML = lineChart(rd.map(x => md(x.date)), [
+    {v: rd.map(x => x.student_rank / x.student_total), cls: "l-etf", color: "var(--warn)", dots: true},
+    {v: rd.map(x => x.rank / x.total), cls: "l-nav", color: "var(--accent)", dots: true}],
+    {fmt: v => "前 " + Math.max(0, v * 100).toFixed(0) + "%", invert: true, W: cw("rankc")});
+
+  const st = d.stocks, mx = Math.max(...st.map(r => Math.abs(r.pnl)), 1);
+  $("contribh").textContent = `合計 ${wan(st.reduce((a, r) => a + r.pnl, 0))}`;
+  $("contrib").innerHTML = [...st].sort((a, b) => b.pnl - a.pnl).map(r => {
+    const w = Math.abs(r.pnl) / mx * 50;
+    return `<div class="hb"><span class="nm2">${esc(r.name)}</span><div class="tr"><div class="bar" style="${r.pnl >= 0 ? `left:50%` : `right:50%`};width:${w}%;background:var(--${r.pnl >= 0 ? "up" : "down"})"></div></div><span class="v ${cls(r.pnl)}">${wan(r.pnl)}</span></div>`;
+  }).join("");
+
+  $("dayt").innerHTML = `<thead><tr><th>日期</th><th>淨值</th><th>當日</th><th>0050</th><th>現金</th><th>週轉</th><th>名次</th></tr></thead><tbody>` +
+    [...days].reverse().map(x => `<tr><td>${md(x.date)}</td><td>${(x.nav / 1e8).toFixed(3)} 億</td><td class="${cls(x.ret)}">${pct(x.ret)}</td><td class="${cls(x.bench_day)}">${pct(x.bench_day)}</td><td>${(x.cash * 100).toFixed(1)}%</td><td>${(x.turnover * 100).toFixed(1)}%</td><td>${x.rank ? `#${x.rank}<span class="c">/${x.total}</span>` : "—"}</td></tr>`).join("") + "</tbody>";
+  renderStockTable();
+  $("trh").textContent = `${d.trades.length} 筆`;
+  $("tradet").innerHTML = `<thead><tr><th>日期</th><th>股票</th><th>買賣</th><th>股數</th><th>均價</th><th>金額</th><th>成本分攤</th></tr></thead><tbody>` +
+    d.trades.map(t => `<tr><td>${md(t.date)}</td><td style="text-align:right;font-family:var(--f)">${esc(t.name)}<span class="c">${t.code}</span></td><td class="${t.side === "買" ? "up" : "down"}">${t.side}</td><td>${t.shares.toLocaleString()}</td><td>${t.price.toLocaleString()}</td><td>${yi(t.amount)}</td><td>${t.fee.toLocaleString()}</td></tr>`).join("") + "</tbody>";
+}
+
+const COLS = [["name", "股票"], ["status", "狀態"], ["first", "首次買進"], ["days", "持有天數"], ["shares", "股數"], ["avg", "成本均價"],
+  ["price", "現價"], ["value", "市值"], ["weight", "權重"], ["today", "今日"], ["realized", "已實現"], ["unrealized", "未實現"], ["pnl", "總損益"], ["ret", "報酬率"]];
+function renderStockTable() {
+  if (!sd) return;
+  let rows = sd.stocks.map(r => ({...r, status: r.shares ? 1 : 0}));
+  if (sFilter === "held") rows = rows.filter(r => r.shares);
+  if (sFilter === "sold") rows = rows.filter(r => !r.shares);
+  const [key, dir] = sSort;
+  rows.sort((a, b) => { const x = a[key] ?? -Infinity, y = b[key] ?? -Infinity; return (typeof x === "string" ? x.localeCompare(y) : x - y) * dir; });
+  const pr = v => v == null ? "—" : v.toLocaleString(undefined, {maximumFractionDigits: 2});
+  const body = rows.map(r => {
+    const tr = `<tr class="stock${sOpen === r.code ? " sel" : ""}" data-c="${r.code}"><td>${esc(r.name)}<span class="c">${r.code}</span></td>
+      <td>${r.shares ? '<span class="tag on">持有中</span>' : `<span class="tag">${r.exit ? md(r.exit) + " 出清" : "已出清"}</span>`}</td>
+      <td>${r.first ? md(r.first) : "—"}</td><td>${r.days} 天</td><td>${r.shares.toLocaleString()}</td><td>${pr(r.avg)}</td><td>${pr(r.price)}</td>
+      <td>${r.shares ? yi(r.value) : "—"}</td><td>${r.shares ? (r.weight * 100).toFixed(1) + "%" : "—"}</td>
+      <td class="${cls(r.today)}">${r.today ? wan(r.today) : "—"}</td><td class="${cls(r.realized)}">${r.realized ? wan(r.realized) : "—"}</td>
+      <td class="${cls(r.unrealized)}">${r.shares ? wan(r.unrealized) : "—"}</td><td class="${cls(r.pnl)}"><b>${wan(r.pnl)}</b></td><td class="${cls(r.ret)}">${pct(r.ret)}</td></tr>`;
+    if (sOpen !== r.code) return tr;
+    const tl = sd.trades.filter(t => t.code === r.code);
+    return tr + `<tr class="detail"><td colspan="${COLS.length}"><div class="dd">
+      <div><span class="mut">每天損益</span><div class="mini">${Object.entries(r.daily).map(([dt, v]) => `<span class="${cls(v)}">${md(dt)} ${wan(v)}</span>`).join("")}</div></div>
+      <div><span class="mut">進出紀錄</span><div class="mini">${tl.map(t => `<span><b class="${t.side === "買" ? "up" : "down"}">${t.side}</b> ${md(t.date)} ${t.shares.toLocaleString()} 股 @ ${t.price.toLocaleString()}</span>`).join("") || "<span>—</span>"}</div></div>
+      <div class="mut" style="font-size:12px">買進 ${r.buys} 次・賣出 ${r.sells} 次・累計投入 ${yi(r.bought)}・分攤交易成本 ${wan(-r.fees)}・貢獻 ${pct(r.contrib, 3)}</div></div></td></tr>`;
+  }).join("");
+  $("stockt").innerHTML = `<thead><tr>${COLS.map(([k, t]) => `<th data-k="${k}" class="${k === key ? "on" : ""}">${t}${k === key ? (dir < 0 ? " ↓" : " ↑") : ""}</th>`).join("")}</tr></thead><tbody>${body || `<tr><td colspan="${COLS.length}" class="mut">沒有符合的股票</td></tr>`}</tbody>`;
+}
+$("stockt").addEventListener("click", e => {
+  const th = e.target.closest("th");
+  if (th) { const k = th.dataset.k; sSort = [k, sSort[0] === k ? -sSort[1] : (k === "name" || k === "first" ? 1 : -1)]; return renderStockTable(); }
+  const tr = e.target.closest("tr.stock");
+  if (tr) { sOpen = sOpen === tr.dataset.c ? null : tr.dataset.c; renderStockTable(); }
+});
+$("sseg").addEventListener("click", e => {
+  const f = e.target.dataset.f;
+  if (!f) return;
+  sFilter = f;
+  [...$("sseg").children].forEach(b => b.classList.toggle("on", b.dataset.f === f));
+  renderStockTable();
+});
+async function loadStats() {
+  try { renderStats(await (await fetch("stats", {cache: "no-store"})).json()); } catch (e) {}
+}
+setInterval(() => { if (location.hash === "#stats" && !document.hidden) loadStats(); }, 60000);
+let rsz;
+addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => sd && renderStats(sd), 200); });
+
 function show() {
   const p = (location.hash || "#home").slice(1);
+  if (p === "stats") loadStats();
   document.querySelectorAll(".page").forEach(e => e.classList.toggle("on", e.id === "p-" + p));
   document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.p === p));
   window.scrollTo(0, 0);

@@ -303,6 +303,9 @@ class H(BaseHTTPRequestHandler):
                 return self.send(snapshot(force="force" in self.path))
             if self.path.startswith("/tasks"):
                 return self.send(tasks())
+            if self.path.startswith("/stats"):
+                from .stats import build
+                return self.send(build(snapshot()))
             if self.path.startswith("/bridge"):
                 return self.send((Path(__file__).parent / "bridge.html").read_bytes(), "text/html")
             if self.path.startswith("/dplan"):
