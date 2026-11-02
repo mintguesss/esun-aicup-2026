@@ -1,0 +1,1332 @@
+{
+  "schema_version": "4.3",
+  "doc_type": "D-Plan",
+  "team_id": "TEAM_11886",
+  "trade_date": "2026-11-03",
+  "sources": [
+    {
+      "source_id": "S1",
+      "authority": "twse",
+      "url": "https://www.twse.com.tw/rwd/zh/afterTrading/STOCK_DAY_ALL?date=20261102&response=json",
+      "name": "TWSE 盤後資訊:上市個股日收盤行情(2026-11-02)",
+      "content_as_of": "2026-11-02T13:30:00+08:00",
+      "fetched_at": "2026-11-02T19:40:48+08:00"
+    },
+    {
+      "source_id": "S2",
+      "authority": "tpex",
+      "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=2026%2F11%2F02&response=json",
+      "name": "TPEx 盤後資訊:上櫃個股日收盤行情(2026-11-02)",
+      "content_as_of": "2026-11-02T13:30:00+08:00",
+      "fetched_at": "2026-11-02T19:40:48+08:00"
+    },
+    {
+      "source_id": "S3",
+      "authority": "vendor",
+      "url": "https://finance.yahoo.com/quote/0050.TW/history",
+      "name": "Yahoo Finance 日K(已還原權息,150 檔 + 0050),計算股價報酬、均線與市場環境",
+      "content_as_of": "2026-11-02T13:30:00+08:00",
+      "fetched_at": "2026-11-02T19:40:48+08:00"
+    },
+    {
+      "source_id": "S4",
+      "authority": "other",
+      "url": "https://esun-ai-challenge.tw",
+      "name": "玉山 AI 競技場資料包(前日結算持股與淨值,as_of 2026-11-02)",
+      "content_as_of": "2026-11-02T19:39:55.480999+08:00"
+    },
+    {
+      "source_id": "S5",
+      "authority": "media",
+      "url": "https://api.cnyes.com/media/api/v1/newslist/category/tw_stock",
+      "name": "鉅亨網台股新聞(近 3 日標題與內文,依標註股票代號篩選)",
+      "content_as_of": "2026-11-02T19:40:48+08:00",
+      "fetched_at": "2026-11-02T19:40:48+08:00"
+    },
+    {
+      "source_id": "S6",
+      "authority": "mops",
+      "url": "https://mopsov.twse.com.tw/mops/web/t21sc04_ifrs",
+      "name": "公開資訊觀測站 每月營業收入彙總表(上市/上櫃;M 月營收於 M+1 月 11 日起使用)",
+      "content_as_of": "2026-11-02T19:40:48+08:00",
+      "fetched_at": "2026-11-02T19:40:48+08:00"
+    }
+  ],
+  "observations": [
+    {
+      "obs_id": "O1",
+      "source_ref": [
+        "S3"
+      ],
+      "statement": "0050 收 104.10(-0.81%),相對 200 日均線 +11.0%,距 60 日高點 -10.6%,近 20 日 -7.1%",
+      "values": {
+        "etf0050_close": 104.099998,
+        "etf0050_chg_pct": -0.809908,
+        "vs_ma200_pct": 10.980176,
+        "vs_high60_pct": -10.643778,
+        "chg20_pct": -7.095051
+      },
+      "topic": "tw_market"
+    },
+    {
+      "obs_id": "O2",
+      "source_ref": [
+        "S4"
+      ],
+      "statement": "本日為 Agent 執行的第 6 個交易日;依規則每 5 個交易日完整調整一次,本日為完整調整日;0050 已觸發修正期條件",
+      "values": {
+        "run_day_index": 6.0,
+        "is_rebalance_day": 1.0,
+        "is_correction": 1.0
+      },
+      "topic": "schedule"
+    },
+    {
+      "obs_id": "O3",
+      "source_ref": [
+        "S4"
+      ],
+      "statement": "前日結算可交易淨值 986,436,418 元、現金 81,810,618 元(現金比 8.29%)、持股 20 檔",
+      "values": {
+        "nav_tradable": 986436418.29,
+        "cash": 81810618.29,
+        "cash_ratio_pct": 8.293552,
+        "holdings_count": 20.0
+      },
+      "topic": "account"
+    },
+    {
+      "obs_id": "O4",
+      "source_ref": [
+        "S5"
+      ],
+      "statement": "近 3 日新聞涵蓋持股與候選股 5 檔、重大訊息 0 則;判定有重大利空:無",
+      "values": {
+        "stocks_with_news": 5.0,
+        "mops_count": 0.0,
+        "flagged_count": 0.0
+      },
+      "topic": "news"
+    },
+    {
+      "obs_id": "O5",
+      "source_ref": [
+        "S1",
+        "S3",
+        "S6",
+        "S4"
+      ],
+      "statement": "和碩 4938 收 102.5,近 20 日 +14.1%,相對 50 日均線 +9.2%,半年報酬 +29.5%,距 52 週高點 -5.1%;近 3 個月營收年增 +50.9%(較 3 個月前加速 48.2 個百分點);選股分數(近 3 個月股價報酬與月營收年增加速)排名 8/38(可投資的非金融股);持有 676,000 股(權重 7.02%)",
+      "values": {
+        "close": 102.5,
+        "chg20_pct": 14.142535,
+        "vs_ma50_pct": 9.247101,
+        "ret126_pct": 29.519859,
+        "vs_high252_pct": -5.092593,
+        "rev_yoy3_pct": 50.88761,
+        "rev_accel_pt": 48.224161,
+        "momentum_rank": 8.0,
+        "eligible_count": 38.0,
+        "shares_held": 676000.0,
+        "weight_pct": 7.024274
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O6",
+      "source_ref": [
+        "S1",
+        "S3",
+        "S6",
+        "S4"
+      ],
+      "statement": "台玻 1802 收 63.7,近 20 日 +6.3%,相對 50 日均線 +4.8%,半年報酬 -9.8%,距 52 週高點 -16.8%;近 3 個月營收年增 +31.7%(較 3 個月前加速 15.1 個百分點);選股分數(近 3 個月股價報酬與月營收年增加速)排名 11/38(可投資的非金融股);持有 1,042,000 股(權重 6.73%)",
+      "values": {
+        "close": 63.7,
+        "chg20_pct": 6.343905,
+        "vs_ma50_pct": 4.766292,
+        "ret126_pct": -9.773368,
+        "vs_high252_pct": -16.840728,
+        "rev_yoy3_pct": 31.73779,
+        "rev_accel_pt": 15.067537,
+        "momentum_rank": 11.0,
+        "eligible_count": 38.0,
+        "shares_held": 1042000.0,
+        "weight_pct": 6.728807
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O7",
+      "source_ref": [
+        "S1",
+        "S3",
+        "S6",
+        "S4"
+      ],
+      "statement": "台塑化 6505 收 103.0,近 20 日 +5.9%,相對 50 日均線 +13.3%,半年報酬 +99.1%,距 52 週高點 -15.9%;近 3 個月營收年增 +49.0%(較 3 個月前加速 23.3 個百分點);選股分數(近 3 個月股價報酬與月營收年增加速)排名 5/38(可投資的非金融股);持有 656,000 股(權重 6.85%)",
+      "values": {
+        "close": 103.0,
+        "chg20_pct": 5.858167,
+        "vs_ma50_pct": 13.251529,
+        "ret126_pct": 99.13215,
+        "vs_high252_pct": -15.918367,
+        "rev_yoy3_pct": 48.99749,
+        "rev_accel_pt": 23.277056,
+        "momentum_rank": 5.0,
+        "eligible_count": 38.0,
+        "shares_held": 656000.0,
+        "weight_pct": 6.849707
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O8",
+      "source_ref": [
+        "S1",
+        "S3",
+        "S6",
+        "S4"
+      ],
+      "statement": "南亞 1303 收 301.0,近 20 日 +17.8%,相對 50 日均線 +17.8%,半年報酬 +237.9%,距 52 週高點 -13.8%;近 3 個月營收年增 +49.0%(較 3 個月前加速 21.7 個百分點);選股分數(近 3 個月股價報酬與月營收年增加速)排名 4/38(可投資的非金融股);持有 232,000 股(權重 7.08%)",
+      "values": {
+        "close": 301.0,
+        "chg20_pct": 17.808219,
+        "vs_ma50_pct": 17.771344,
+        "ret126_pct": 237.936571,
+        "vs_high252_pct": -13.753582,
+        "rev_yoy3_pct": 48.957228,
+        "rev_accel_pt": 21.671755,
+        "momentum_rank": 4.0,
+        "eligible_count": 38.0,
+        "shares_held": 232000.0,
+        "weight_pct": 7.07922
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O9",
+      "source_ref": [
+        "S2",
+        "S3",
+        "S6",
+        "S4"
+      ],
+      "statement": "富喬 1815 收 139.0,近 20 日 +19.8%,相對 50 日均線 +12.9%,半年報酬 +29.1%,距 52 週高點 -9.7%;近 3 個月營收年增 +76.5%(較 3 個月前加速 26.7 個百分點);選股分數(近 3 個月股價報酬與月營收年增加速)排名 3/38(可投資的非金融股);持有 503,000 股(權重 7.09%)",
+      "values": {
+        "close": 139.0,
+        "chg20_pct": 19.827586,
+        "vs_ma50_pct": 12.946209,
+        "ret126_pct": 29.092565,
+        "vs_high252_pct": -9.74026,
+        "rev_yoy3_pct": 76.512181,
+        "rev_accel_pt": 26.683368,
+        "momentum_rank": 3.0,
+        "eligible_count": 38.0,
+        "shares_held": 503000.0,
+        "weight_pct": 7.087836
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O10",
+      "source_ref": [
+        "S1",
+        "S3",
+        "S6",
+        "S4"
+      ],
+      "statement": "微星 2377 收 156.5,近 20 日 +3.6%,相對 50 日均線 +1.8%,半年報酬 +65.4%,距 52 週高點 -7.1%;近 3 個月營收年增 -1.4%(較 3 個月前加速 17.2 個百分點);選股分數(近 3 個月股價報酬與月營收年增加速)排名 12/38(可投資的非金融股);持有 17,000 股(權重 0.27%)",
+      "values": {
+        "close": 156.5,
+        "chg20_pct": 3.642384,
+        "vs_ma50_pct": 1.847481,
+        "ret126_pct": 65.420039,
+        "vs_high252_pct": -7.121662,
+        "rev_yoy3_pct": -1.361692,
+        "rev_accel_pt": 17.236708,
+        "momentum_rank": 12.0,
+        "eligible_count": 38.0,
+        "shares_held": 17000.0,
+        "weight_pct": 0.269708
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O11",
+      "source_ref": [
+        "S1",
+        "S3",
+        "S6",
+        "S4"
+      ],
+      "statement": "陽明 2609 收 64.0,近 20 日 +7.7%,相對 50 日均線 +5.9%,半年報酬 +34.7%,距 52 週高點 -1.5%;近 3 個月營收年增 +52.4%(較 3 個月前加速 33.6 個百分點);選股分數(近 3 個月股價報酬與月營收年增加速)排名 7/38(可投資的非金融股);持有 1,130,000 股(權重 7.33%)",
+      "values": {
+        "close": 64.0,
+        "chg20_pct": 7.744105,
+        "vs_ma50_pct": 5.851609,
+        "ret126_pct": 34.668934,
+        "vs_high252_pct": -1.538462,
+        "rev_yoy3_pct": 52.397156,
+        "rev_accel_pt": 33.600226,
+        "momentum_rank": 7.0,
+        "eligible_count": 38.0,
+        "shares_held": 1130000.0,
+        "weight_pct": 7.331441
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O12",
+      "source_ref": [
+        "S1",
+        "S3",
+        "S6",
+        "S4"
+      ],
+      "statement": "台化 1326 收 73.6,近 20 日 +5.6%,相對 50 日均線 +5.5%,半年報酬 +44.8%,距 52 週高點 -13.9%;近 3 個月營收年增 +36.9%(較 3 個月前加速 18.4 個百分點);選股分數(近 3 個月股價報酬與月營收年增加速)排名 10/38(可投資的非金融股);持有 39,000 股(權重 0.29%)",
+      "values": {
+        "close": 73.6,
+        "chg20_pct": 5.595411,
+        "vs_ma50_pct": 5.507609,
+        "ret126_pct": 44.82712,
+        "vs_high252_pct": -13.91813,
+        "rev_yoy3_pct": 36.864561,
+        "rev_accel_pt": 18.363996,
+        "momentum_rank": 10.0,
+        "eligible_count": 38.0,
+        "shares_held": 39000.0,
+        "weight_pct": 0.290987
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O13",
+      "source_ref": [
+        "S1",
+        "S3",
+        "S6",
+        "S4"
+      ],
+      "statement": "萬海 2615 收 119.5,近 20 日 +4.8%,相對 50 日均線 +3.3%,半年報酬 +65.3%,距 52 週高點 -5.5%;近 3 個月營收年增 +70.2%(較 3 個月前加速 47.2 個百分點);選股分數(近 3 個月股價報酬與月營收年增加速)排名 2/38(可投資的非金融股);持有 585,000 股(權重 7.09%)",
+      "values": {
+        "close": 119.5,
+        "chg20_pct": 4.824561,
+        "vs_ma50_pct": 3.27543,
+        "ret126_pct": 65.32331,
+        "vs_high252_pct": -5.533597,
+        "rev_yoy3_pct": 70.198948,
+        "rev_accel_pt": 47.191472,
+        "momentum_rank": 2.0,
+        "eligible_count": 38.0,
+        "shares_held": 585000.0,
+        "weight_pct": 7.086873
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O14",
+      "source_ref": [
+        "S1",
+        "S3",
+        "S6",
+        "S4"
+      ],
+      "statement": "長榮 2603 收 274.5,近 20 日 +14.6%,相對 50 日均線 +12.2%,半年報酬 +48.0%,距 52 週高點 +0.0%;近 3 個月營收年增 +51.8%(較 3 個月前加速 30.2 個百分點);選股分數(近 3 個月股價報酬與月營收年增加速)排名 6/38(可投資的非金融股);持有 269,000 股(權重 7.49%)",
+      "values": {
+        "close": 274.5,
+        "chg20_pct": 14.613779,
+        "vs_ma50_pct": 12.159843,
+        "ret126_pct": 47.988382,
+        "vs_high252_pct": 0.0,
+        "rev_yoy3_pct": 51.811769,
+        "rev_accel_pt": 30.224853,
+        "momentum_rank": 6.0,
+        "eligible_count": 38.0,
+        "shares_held": 269000.0,
+        "weight_pct": 7.485581
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O15",
+      "source_ref": [
+        "S1",
+        "S3",
+        "S6",
+        "S4"
+      ],
+      "statement": "健鼎 3044 收 527.0,近 20 日 +0.4%,相對 50 日均線 +0.6%,半年報酬 +19.6%,距 52 週高點 -12.6%;近 3 個月營收年增 +58.3%(較 3 個月前加速 19.5 個百分點);選股分數(近 3 個月股價報酬與月營收年增加速)排名 9/38(可投資的非金融股);持有 125,000 股(權重 6.68%)",
+      "values": {
+        "close": 527.0,
+        "chg20_pct": 0.380952,
+        "vs_ma50_pct": 0.624368,
+        "ret126_pct": 19.552311,
+        "vs_high252_pct": -12.603648,
+        "rev_yoy3_pct": 58.303491,
+        "rev_accel_pt": 19.462116,
+        "momentum_rank": 9.0,
+        "eligible_count": 38.0,
+        "shares_held": 125000.0,
+        "weight_pct": 6.678079
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O16",
+      "source_ref": [
+        "S1",
+        "S3",
+        "S6",
+        "S4"
+      ],
+      "statement": "日月光投控 3711 收 674.0,近 20 日 -4.1%,相對 50 日均線 +3.1%,半年報酬 +37.3%,距 52 週高點 -11.5%;近 3 個月營收年增 +44.8%(較 3 個月前加速 18.1 個百分點);選股分數(近 3 個月股價報酬與月營收年增加速)排名 13/38(可投資的非金融股);持有 4,000 股(權重 0.27%)",
+      "values": {
+        "close": 674.0,
+        "chg20_pct": -4.125178,
+        "vs_ma50_pct": 3.095937,
+        "ret126_pct": 37.267523,
+        "vs_high252_pct": -11.548556,
+        "rev_yoy3_pct": 44.843548,
+        "rev_accel_pt": 18.101849,
+        "momentum_rank": 13.0,
+        "eligible_count": 38.0,
+        "shares_held": 4000.0,
+        "weight_pct": 0.273307
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O17",
+      "source_ref": [
+        "S1",
+        "S3",
+        "S6",
+        "S4"
+      ],
+      "statement": "健策 3653 收 6320.0,近 20 日 -7.1%,相對 50 日均線 +3.1%,半年報酬 +28.5%,距 52 週高點 -12.3%;近 3 個月營收年增 +87.3%(較 3 個月前加速 46.9 個百分點);選股分數(近 3 個月股價報酬與月營收年增加速)排名 1/38(可投資的非金融股);持有 11,000 股(權重 7.05%)",
+      "values": {
+        "close": 6320.0,
+        "chg20_pct": -7.058824,
+        "vs_ma50_pct": 3.131476,
+        "ret126_pct": 28.469501,
+        "vs_high252_pct": -12.283137,
+        "rev_yoy3_pct": 87.261473,
+        "rev_accel_pt": 46.864855,
+        "momentum_rank": 1.0,
+        "eligible_count": 38.0,
+        "shares_held": 11000.0,
+        "weight_pct": 7.047591
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O18",
+      "source_ref": [
+        "S2",
+        "S3",
+        "S6"
+      ],
+      "statement": "穩懋 3105 收 588.0,近 20 日 +8.5%,相對 50 日均線 +20.6%,半年報酬 +18.2%,距 52 週高點 -4.4%;近 3 個月營收年增 +30.6%(較 3 個月前放緩 8.5 個百分點);選股分數(近 3 個月股價報酬與月營收年增加速)排名 19/38(可投資的非金融股)",
+      "values": {
+        "close": 588.0,
+        "chg20_pct": 8.487085,
+        "vs_ma50_pct": 20.553562,
+        "ret126_pct": 18.212332,
+        "vs_high252_pct": -4.390244,
+        "rev_yoy3_pct": 30.568443,
+        "rev_accel_pt": -8.498078,
+        "momentum_rank": 19.0,
+        "eligible_count": 38.0
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O19",
+      "source_ref": [
+        "S1",
+        "S3",
+        "S6",
+        "S4"
+      ],
+      "statement": "聯強 2347 收 94.5,近 20 日 -0.4%,相對 50 日均線 +1.6%,半年報酬 +20.3%,距 52 週高點 -8.3%;近 3 個月營收年增 +137.0%(較 3 個月前加速 20.3 個百分點);選股分數(近 3 個月股價報酬與月營收年增加速)排名 18/38(可投資的非金融股);持有 29,000 股(權重 0.28%)",
+      "values": {
+        "close": 94.5,
+        "chg20_pct": -0.421498,
+        "vs_ma50_pct": 1.56485,
+        "ret126_pct": 20.252343,
+        "vs_high252_pct": -8.252427,
+        "rev_yoy3_pct": 136.971886,
+        "rev_accel_pt": 20.285051,
+        "momentum_rank": 18.0,
+        "eligible_count": 38.0,
+        "shares_held": 29000.0,
+        "weight_pct": 0.277818
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O20",
+      "source_ref": [
+        "S1",
+        "S3",
+        "S6"
+      ],
+      "statement": "台塑 1301 收 73.1,近 20 日 +7.3%,相對 50 日均線 +6.9%,半年報酬 +44.4%,距 52 週高點 -17.8%;近 3 個月營收年增 +6.2%(較 3 個月前加速 2.1 個百分點);選股分數(近 3 個月股價報酬與月營收年增加速)排名 15/38(可投資的非金融股)",
+      "values": {
+        "close": 73.1,
+        "chg20_pct": 7.342144,
+        "vs_ma50_pct": 6.943264,
+        "ret126_pct": 44.410075,
+        "vs_high252_pct": -17.772782,
+        "rev_yoy3_pct": 6.200403,
+        "rev_accel_pt": 2.087194,
+        "momentum_rank": 15.0,
+        "eligible_count": 38.0
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O21",
+      "source_ref": [
+        "S1",
+        "S3",
+        "S6"
+      ],
+      "statement": "中華電 2412 收 159.5,近 20 日 +11.1%,相對 50 日均線 +10.3%,半年報酬 +20.9%,距 52 週高點 -0.3%;近 3 個月營收年增 +16.7%(較 3 個月前加速 8.5 個百分點);選股分數(近 3 個月股價報酬與月營收年增加速)排名 20/38(可投資的非金融股)",
+      "values": {
+        "close": 159.5,
+        "chg20_pct": 11.149826,
+        "vs_ma50_pct": 10.289033,
+        "ret126_pct": 20.931188,
+        "vs_high252_pct": -0.3125,
+        "rev_yoy3_pct": 16.69217,
+        "rev_accel_pt": 8.525337,
+        "momentum_rank": 20.0,
+        "eligible_count": 38.0
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O22",
+      "source_ref": [
+        "S1",
+        "S3",
+        "S6",
+        "S4"
+      ],
+      "statement": "聯詠 3034 收 571.0,近 20 日 +4.6%,相對 50 日均線 +3.7%,半年報酬 +44.6%,距 52 週高點 -4.7%;近 3 個月營收年增 +26.0%(較 3 個月前加速 16.4 個百分點);選股分數(近 3 個月股價報酬與月營收年增加速)排名 17/38(可投資的非金融股);持有 5,000 股(權重 0.29%)",
+      "values": {
+        "close": 571.0,
+        "chg20_pct": 4.578755,
+        "vs_ma50_pct": 3.701282,
+        "ret126_pct": 44.558648,
+        "vs_high252_pct": -4.674457,
+        "rev_yoy3_pct": 26.033743,
+        "rev_accel_pt": 16.443543,
+        "momentum_rank": 17.0,
+        "eligible_count": 38.0,
+        "shares_held": 5000.0,
+        "weight_pct": 0.289426
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O23",
+      "source_ref": [
+        "S2",
+        "S3",
+        "S6",
+        "S4"
+      ],
+      "statement": "雙鴻 3324 收 1395.0,近 20 日 -8.8%,相對 50 日均線 +1.8%,半年報酬 +23.2%,距 52 週高點 -18.4%;近 3 個月營收年增 +64.4%(較 3 個月前加速 0.6 個百分點);選股分數(近 3 個月股價報酬與月營收年增加速)排名 14/38(可投資的非金融股);持有 2,000 股(權重 0.28%)",
+      "values": {
+        "close": 1395.0,
+        "chg20_pct": -8.823529,
+        "vs_ma50_pct": 1.848607,
+        "ret126_pct": 23.231076,
+        "vs_high252_pct": -18.421053,
+        "rev_yoy3_pct": 64.355316,
+        "rev_accel_pt": 0.64612,
+        "momentum_rank": 14.0,
+        "eligible_count": 38.0,
+        "shares_held": 2000.0,
+        "weight_pct": 0.282836
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O24",
+      "source_ref": [
+        "S1",
+        "S3",
+        "S6"
+      ],
+      "statement": "瑞昱 2379 收 785.0,近 20 日 +3.3%,相對 50 日均線 +6.6%,半年報酬 +44.9%,距 52 週高點 -9.7%;近 3 個月營收年增 +27.9%(較 3 個月前加速 10.3 個百分點);選股分數(近 3 個月股價報酬與月營收年增加速)排名 16/38(可投資的非金融股)",
+      "values": {
+        "close": 785.0,
+        "chg20_pct": 3.289474,
+        "vs_ma50_pct": 6.64936,
+        "ret126_pct": 44.897748,
+        "vs_high252_pct": -9.680398,
+        "rev_yoy3_pct": 27.942875,
+        "rev_accel_pt": 10.274216,
+        "momentum_rank": 16.0,
+        "eligible_count": 38.0
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O25",
+      "source_ref": [
+        "S1",
+        "S3",
+        "S6",
+        "S4"
+      ],
+      "statement": "景碩 3189 收 910.0,近 20 日 -6.2%,相對 50 日均線 -0.5%,半年報酬 +79.4%,距 52 週高點 -17.3%;近 3 個月營收年增 +40.4%(較 3 個月前加速 9.7 個百分點);不在選股排名內(跌破 50 日線、資料不足一年或屬金融股);持有 70,000 股(權重 6.46%)",
+      "values": {
+        "close": 910.0,
+        "chg20_pct": -6.185567,
+        "vs_ma50_pct": -0.470305,
+        "ret126_pct": 79.440519,
+        "vs_high252_pct": -17.272727,
+        "rev_yoy3_pct": 40.39664,
+        "rev_accel_pt": 9.733602,
+        "shares_held": 70000.0,
+        "weight_pct": 6.457588
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O26",
+      "source_ref": [
+        "S1",
+        "S3",
+        "S6",
+        "S4"
+      ],
+      "statement": "緯創 3231 收 181.5,近 20 日 -1.6%,相對 50 日均線 -1.9%,半年報酬 +33.9%,距 52 週高點 -8.3%;近 3 個月營收年增 +102.4%(較 3 個月前加速 39.9 個百分點);不在選股排名內(跌破 50 日線、資料不足一年或屬金融股);持有 15,000 股(權重 0.28%)",
+      "values": {
+        "close": 181.5,
+        "chg20_pct": -1.626016,
+        "vs_ma50_pct": -1.9131,
+        "ret126_pct": 33.918706,
+        "vs_high252_pct": -8.333333,
+        "rev_yoy3_pct": 102.374029,
+        "rev_accel_pt": 39.947673,
+        "shares_held": 15000.0,
+        "weight_pct": 0.275993
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O27",
+      "source_ref": [
+        "S2",
+        "S3",
+        "S6",
+        "S4"
+      ],
+      "statement": "欣銓 3264 收 216.5,近 20 日 -11.1%,相對 50 日均線 -9.5%,半年報酬 +11.2%,距 52 週高點 -23.8%;近 3 個月營收年增 +48.5%(較 3 個月前加速 16.1 個百分點);不在選股排名內(跌破 50 日線、資料不足一年或屬金融股);持有 283,000 股(權重 6.21%)",
+      "values": {
+        "close": 216.5,
+        "chg20_pct": -11.088296,
+        "vs_ma50_pct": -9.486183,
+        "ret126_pct": 11.235953,
+        "vs_high252_pct": -23.767606,
+        "rev_yoy3_pct": 48.531294,
+        "rev_accel_pt": 16.106049,
+        "shares_held": 283000.0,
+        "weight_pct": 6.211196
+      },
+      "topic": "stock"
+    },
+    {
+      "obs_id": "O28",
+      "source_ref": [
+        "S2",
+        "S3",
+        "S6",
+        "S4"
+      ],
+      "statement": "頎邦 6147 收 191.5,近 20 日 -8.6%,相對 50 日均線 -4.2%,半年報酬 +34.6%,距 52 週高點 -36.5%;近 3 個月營收年增 +36.8%(較 3 個月前加速 13.4 個百分點);不在選股排名內(跌破 50 日線、資料不足一年或屬金融股);持有 344,000 股(權重 6.68%)",
+      "values": {
+        "close": 191.5,
+        "chg20_pct": -8.591885,
+        "vs_ma50_pct": -4.25,
+        "ret126_pct": 34.64326,
+        "vs_high252_pct": -36.534763,
+        "rev_yoy3_pct": 36.775545,
+        "rev_accel_pt": 13.352588,
+        "shares_held": 344000.0,
+        "weight_pct": 6.67818
+      },
+      "topic": "stock"
+    }
+  ],
+  "market_view": {
+    "basis_refs": [
+      "O1",
+      "O3",
+      "O2"
+    ],
+    "logic": "0050 相對 200 日均線 +11.0%,但距 60 日高點 -10.6%(O1),已逾 10%,符合策略的修正期條件。依規則降低持股、提高現金;目前現金比 8.29%(O3),本日為第 6 個交易日,屬每 5 個交易日一次的完整調整日(O2)。委託後預估現金比 21.16%、淨買超 -13.03% NAV,整體採防禦配置。",
+    "regime": "risk_off",
+    "stance": "defensive",
+    "posture": {
+      "net_exposure_intent": "reduce",
+      "target_cash_pct_range": [
+        0.1916,
+        0.2316
+      ]
+    },
+    "counter_evidence": "0050 仍在 200 日均線之上 +11.0%,趨勢尚未完全轉弱,降低持股可能錯過後續反彈。"
+  },
+  "inferences": [
+    {
+      "inf_id": "I1",
+      "premise_refs": [
+        "O5",
+        "O1"
+      ],
+      "logic": "和碩 排名 8/38,仍在前 15 名內,收盤高於 50 日均線 +9.2%,未觸及 15% 停損,不符合出場條件。但 0050 處於修正期(O1),依規則降低持股,權重由 7.02% 調至約 5.9%,結論為減碼。",
+      "conclusion": "減碼 4938",
+      "counter_evidence": "近 3 個月營收年增 +50.9%、較 3 個月前加速 48.2 個百分點,基本面動能仍強,減碼可能少賺。"
+    },
+    {
+      "inf_id": "I2",
+      "premise_refs": [
+        "O6",
+        "O1"
+      ],
+      "logic": "台玻 排名 11/38,仍在前 15 名內,相對 50 日均線 +4.8%,未觸發出場。0050 為修正期(O1),依規則降低持股,權重由 6.73% 調至約 5.9%,結論為減碼。",
+      "conclusion": "減碼 1802",
+      "counter_evidence": "半年報酬 -9.8%、距 52 週高點 -16.8%,中期走勢偏弱。"
+    },
+    {
+      "inf_id": "I3",
+      "premise_refs": [
+        "O7",
+        "O1"
+      ],
+      "logic": "台塑化 排名 5/38,在前 15 名內,相對 50 日均線 +13.3%,未觸發出場。因 0050 處於修正期(O1),依規則降低持股,權重由 6.85% 調至約 5.9%,結論為減碼。",
+      "conclusion": "減碼 6505",
+      "counter_evidence": "半年報酬 +99.1%、營收年增 +49.0% 且加速,動能強勁,減碼可能錯過後續漲幅。"
+    },
+    {
+      "inf_id": "I4",
+      "premise_refs": [
+        "O8",
+        "O1"
+      ],
+      "logic": "南亞 排名 4/38,在前 15 名內,相對 50 日均線 +17.8%,未觸發出場。0050 為修正期(O1),依規則降低持股,權重由 7.08% 調至約 5.9%,結論為減碼。",
+      "conclusion": "減碼 1303",
+      "counter_evidence": "半年報酬 +237.9%、近 20 日 +17.8%,趨勢極強,減碼可能少賺。"
+    },
+    {
+      "inf_id": "I5",
+      "premise_refs": [
+        "O9",
+        "O1"
+      ],
+      "logic": "富喬 排名 3/38,在前 15 名內,相對 50 日均線 +12.9%,未觸發出場。0050 處於修正期(O1),依規則降低持股,權重由 7.09% 調至約 5.9%,結論為減碼。",
+      "conclusion": "減碼 1815",
+      "counter_evidence": "營收年增 +76.5%、近 20 日 +19.8%,動能居前,減碼可能錯失漲幅。"
+    },
+    {
+      "inf_id": "I6",
+      "premise_refs": [
+        "O10",
+        "O1"
+      ],
+      "logic": "微星 排名 12/38,在前 15 名內,相對 50 日均線 +1.8%,未觸發出場。目前僅持有約 0.27% 權重,為小部位補足持股,本次調整日依排名重新挑選並調至約 5.9%,結論為加碼。",
+      "conclusion": "加碼 2377",
+      "counter_evidence": "近 3 個月營收年增 -1.4%,且市場處於修正期(O1),加碼與防禦方向相左。"
+    },
+    {
+      "inf_id": "I7",
+      "premise_refs": [
+        "O11",
+        "O1"
+      ],
+      "logic": "陽明 排名 7/38,在前 15 名內,相對 50 日均線 +5.9%,未觸發出場。0050 為修正期(O1),依規則降低持股,權重由 7.33% 調至約 5.9%,結論為減碼。",
+      "conclusion": "減碼 2609",
+      "counter_evidence": "距 52 週高點僅 -1.5%、營收年增 +52.4%,走勢強勁,減碼可能少賺。"
+    },
+    {
+      "inf_id": "I8",
+      "premise_refs": [
+        "O12",
+        "O1"
+      ],
+      "logic": "台化 排名 10/38,在前 15 名內,相對 50 日均線 +5.5%,未觸發出場。目前僅持有約 0.29% 權重,本次調整日依排名重新挑選並調至約 5.9%,結論為加碼。",
+      "conclusion": "加碼 1326",
+      "counter_evidence": "距 52 週高點 -13.9%,且市場處於修正期(O1),加碼與降低持股的方向相左。"
+    },
+    {
+      "inf_id": "I9",
+      "premise_refs": [
+        "O13",
+        "O1"
+      ],
+      "logic": "萬海 排名 2/38,在前 15 名內,相對 50 日均線 +3.3%,未觸發出場。0050 處於修正期(O1),依規則降低持股,權重由 7.09% 調至約 5.9%,結論為減碼。",
+      "conclusion": "減碼 2615",
+      "counter_evidence": "營收年增 +70.2%、較 3 個月前加速 47.2 個百分點,排名第 2,減碼可能少賺。"
+    },
+    {
+      "inf_id": "I10",
+      "premise_refs": [
+        "O14",
+        "O1"
+      ],
+      "logic": "長榮 排名 6/38,在前 15 名內,相對 50 日均線 +12.2%,未觸發出場。0050 為修正期(O1),依規則降低持股,權重由 7.49% 調至約 5.9%,結論為減碼。",
+      "conclusion": "減碼 2603",
+      "counter_evidence": "股價正處 52 週高點(+0.0%)、近 20 日 +14.6%,強勢延續時減碼會少賺。"
+    },
+    {
+      "inf_id": "I11",
+      "premise_refs": [
+        "O15",
+        "O1"
+      ],
+      "logic": "健鼎 排名 9/38,在前 15 名內,相對 50 日均線 +0.6%,未觸發出場。0050 處於修正期(O1),依規則降低持股,權重由 6.68% 調至約 5.9%,結論為減碼。",
+      "conclusion": "減碼 3044",
+      "counter_evidence": "營收年增 +58.3% 且加速,基本面仍佳,減碼可能錯過後續表現。"
+    },
+    {
+      "inf_id": "I12",
+      "premise_refs": [
+        "O16",
+        "O1"
+      ],
+      "logic": "日月光投控 排名 13/38,在前 15 名內,相對 50 日均線 +3.1%,未觸發出場。目前僅持有約 0.27% 權重,本次調整日依排名重新挑選並調至約 5.9%,結論為加碼。",
+      "conclusion": "加碼 3711",
+      "counter_evidence": "近 20 日 -4.1%、距 52 週高點 -11.5%,且市場處於修正期(O1),加碼風險較高。"
+    },
+    {
+      "inf_id": "I13",
+      "premise_refs": [
+        "O17",
+        "O1"
+      ],
+      "logic": "健策 排名 1/38,在前 15 名內,相對 50 日均線 +3.1%,未觸發出場。0050 為修正期(O1),依規則降低持股,權重由 7.05% 調至約 5.8%,結論為減碼。",
+      "conclusion": "減碼 3653",
+      "counter_evidence": "排名第 1、營收年增 +87.3%,基本面最強,減碼可能少賺;但近 20 日 -7.1%。"
+    },
+    {
+      "inf_id": "I14",
+      "premise_refs": [
+        "O18",
+        "O1"
+      ],
+      "logic": "穩懋 排名 19/38,不屬主力前 13 名,目前未持有。依策略以小部位約 0.30% 補足至 20 檔,不適用主力的排名與均線出場條件,結論為新建倉。",
+      "conclusion": "新建倉 3105",
+      "counter_evidence": "近 3 個月營收年增較 3 個月前放緩 8.5 個百分點,營收動能轉弱。"
+    },
+    {
+      "inf_id": "I15",
+      "premise_refs": [
+        "O19",
+        "O1"
+      ],
+      "logic": "聯強 排名 18/38,不屬主力前 13 名,目前持有約 0.28%。依策略以小部位補足至 20 檔,本次調整日依排名重新挑選,調至約 0.30%,結論為加碼。",
+      "conclusion": "加碼 2347",
+      "counter_evidence": "近 20 日 -0.4%,且市場處於修正期(O1),加碼與防禦方向相左。"
+    },
+    {
+      "inf_id": "I16",
+      "premise_refs": [
+        "O20",
+        "O1"
+      ],
+      "logic": "台塑 排名 15/38,不屬主力前 13 名,目前未持有。依策略以小部位約 0.30% 補足至 20 檔,不適用主力出場條件,結論為新建倉。",
+      "conclusion": "新建倉 1301",
+      "counter_evidence": "近 3 個月營收年增僅 +6.2%、距 52 週高點 -17.8%,動能偏弱。"
+    },
+    {
+      "inf_id": "I17",
+      "premise_refs": [
+        "O21",
+        "O1"
+      ],
+      "logic": "中華電 排名 20/38,不屬主力前 13 名,目前未持有。依策略以小部位約 0.29% 補足至 20 檔,不適用主力出場條件,結論為新建倉。",
+      "conclusion": "新建倉 2412",
+      "counter_evidence": "排名 20/38 偏後,近 3 個月營收年增 +16.7%,動能較弱。"
+    },
+    {
+      "inf_id": "I18",
+      "premise_refs": [
+        "O22",
+        "O1"
+      ],
+      "logic": "聯詠 排名 17/38,不屬主力前 13 名,目前持有約 0.29%。依策略屬小部位補足,不適用主力排名與均線出場條件,本次調整日依排名重新挑選後仍維持,結論為續抱。",
+      "conclusion": "續抱 3034",
+      "counter_evidence": "排名 17/38 已落在前 15 名之外,動能不算強。"
+    },
+    {
+      "inf_id": "I19",
+      "premise_refs": [
+        "O23",
+        "O1"
+      ],
+      "logic": "雙鴻 排名 14/38,不屬主力前 13 名,目前持有約 0.28%。依策略屬小部位補足,不適用主力出場條件,本次調整日依排名重新挑選後仍維持,結論為續抱。",
+      "conclusion": "續抱 3324",
+      "counter_evidence": "近 20 日 -8.8%、距 52 週高點 -18.4%,走勢偏弱。"
+    },
+    {
+      "inf_id": "I20",
+      "premise_refs": [
+        "O24",
+        "O1"
+      ],
+      "logic": "瑞昱 排名 16/38,不屬主力前 13 名,目前未持有。依策略以小部位約 0.24% 補足至 20 檔,不適用主力出場條件,結論為新建倉。",
+      "conclusion": "新建倉 2379",
+      "counter_evidence": "排名 16/38,已在前 15 名之外,動能相對有限。"
+    },
+    {
+      "inf_id": "I21",
+      "premise_refs": [
+        "O25",
+        "O1"
+      ],
+      "logic": "景碩 收盤相對 50 日均線 -0.5%,跌破 50 日均線,且不在選股排名內(O25)。本日為調整日,依策略出場條件跌破 50 日均線即出場,結論為出清。",
+      "conclusion": "出清 3189",
+      "counter_evidence": "半年報酬仍有 +79.4%,出場後若反彈將錯過。"
+    },
+    {
+      "inf_id": "I22",
+      "premise_refs": [
+        "O26",
+        "O1"
+      ],
+      "logic": "緯創 收盤相對 50 日均線 -1.9%,跌破 50 日均線,不在選股排名內(O26)。目前僅約 0.28% 小部位,本日為調整日,已不在補足名單中,依規則結論為出清。",
+      "conclusion": "出清 3231",
+      "counter_evidence": "近 3 個月營收年增 +102.4%、較 3 個月前加速 39.9 個百分點,基本面強,出清可能錯過反彈。"
+    },
+    {
+      "inf_id": "I23",
+      "premise_refs": [
+        "O27",
+        "O1"
+      ],
+      "logic": "欣銓 收盤相對 50 日均線 -9.5%,跌破 50 日均線,近 20 日 -11.1%,不在選股排名內(O27)。本日為調整日,依出場條件結論為出清。",
+      "conclusion": "出清 3264",
+      "counter_evidence": null
+    },
+    {
+      "inf_id": "I24",
+      "premise_refs": [
+        "O28",
+        "O1"
+      ],
+      "logic": "頎邦 收盤相對 50 日均線 -4.2%,跌破 50 日均線,距 52 週高點 -36.5%,不在選股排名內(O28)。本日為調整日,依出場條件結論為出清。",
+      "conclusion": "出清 6147",
+      "counter_evidence": "半年報酬仍有 +34.6%、營收年增 +36.8%,出場後若反彈將錯過。"
+    }
+  ],
+  "decisions": [
+    {
+      "decision_id": "D1",
+      "ticker": "4938",
+      "action": "TRIM",
+      "target_weight": 0.05922939,
+      "inference_refs": [
+        "I1"
+      ],
+      "risk_check": "依官方公式取整後為 570 張、實際約 5.92%,≤ 個股上限 10%"
+    },
+    {
+      "decision_id": "D2",
+      "ticker": "1802",
+      "action": "TRIM",
+      "target_weight": 0.05921673,
+      "inference_refs": [
+        "I2"
+      ],
+      "risk_check": "依官方公式取整後為 917 張、實際約 5.92%,≤ 個股上限 10%"
+    },
+    {
+      "decision_id": "D3",
+      "ticker": "6505",
+      "action": "TRIM",
+      "target_weight": 0.05920506,
+      "inference_refs": [
+        "I3"
+      ],
+      "risk_check": "依官方公式取整後為 567 張、實際約 5.92%,≤ 個股上限 10%"
+    },
+    {
+      "decision_id": "D4",
+      "ticker": "1303",
+      "action": "TRIM",
+      "target_weight": 0.05919997,
+      "inference_refs": [
+        "I4"
+      ],
+      "risk_check": "依官方公式取整後為 194 張、實際約 5.92%,≤ 個股上限 10%"
+    },
+    {
+      "decision_id": "D5",
+      "ticker": "1815",
+      "action": "TRIM",
+      "target_weight": 0.05918414,
+      "inference_refs": [
+        "I5"
+      ],
+      "risk_check": "依官方公式取整後為 420 張、實際約 5.92%,≤ 個股上限 10%"
+    },
+    {
+      "decision_id": "D6",
+      "ticker": "2377",
+      "action": "ADD",
+      "target_weight": 0.05917874,
+      "inference_refs": [
+        "I6"
+      ],
+      "risk_check": "依官方公式取整後為 373 張、實際約 5.92%,≤ 個股上限 10%"
+    },
+    {
+      "decision_id": "D7",
+      "ticker": "2609",
+      "action": "TRIM",
+      "target_weight": 0.05917121,
+      "inference_refs": [
+        "I7"
+      ],
+      "risk_check": "依官方公式取整後為 912 張、實際約 5.92%,≤ 個股上限 10%"
+    },
+    {
+      "decision_id": "D8",
+      "ticker": "1326",
+      "action": "ADD",
+      "target_weight": 0.05916807,
+      "inference_refs": [
+        "I8"
+      ],
+      "risk_check": "依官方公式取整後為 793 張、實際約 5.92%,≤ 個股上限 10%"
+    },
+    {
+      "decision_id": "D9",
+      "ticker": "2615",
+      "action": "TRIM",
+      "target_weight": 0.05911906,
+      "inference_refs": [
+        "I9"
+      ],
+      "risk_check": "依官方公式取整後為 488 張、實際約 5.91%,≤ 個股上限 10%"
+    },
+    {
+      "decision_id": "D10",
+      "ticker": "2603",
+      "action": "TRIM",
+      "target_weight": 0.05899696,
+      "inference_refs": [
+        "I10"
+      ],
+      "risk_check": "依官方公式取整後為 212 張、實際約 5.90%,≤ 個股上限 10%"
+    },
+    {
+      "decision_id": "D11",
+      "ticker": "3044",
+      "action": "TRIM",
+      "target_weight": 0.05877243,
+      "inference_refs": [
+        "I11"
+      ],
+      "risk_check": "依官方公式取整後為 110 張、實際約 5.88%,≤ 個股上限 10%"
+    },
+    {
+      "decision_id": "D12",
+      "ticker": "3711",
+      "action": "ADD",
+      "target_weight": 0.05876784,
+      "inference_refs": [
+        "I12"
+      ],
+      "risk_check": "依官方公式取整後為 86 張、實際約 5.88%,≤ 個股上限 10%"
+    },
+    {
+      "decision_id": "D13",
+      "ticker": "3653",
+      "action": "TRIM",
+      "target_weight": 0.05772617,
+      "inference_refs": [
+        "I13"
+      ],
+      "risk_check": "依官方公式取整後為 9 張、實際約 5.77%,≤ 個股上限 10%"
+    },
+    {
+      "decision_id": "D14",
+      "ticker": "3105",
+      "action": "BUY",
+      "target_weight": 0.00298639,
+      "inference_refs": [
+        "I14"
+      ],
+      "risk_check": "依官方公式取整後為 5 張、實際約 0.30%,≤ 個股上限 10%"
+    },
+    {
+      "decision_id": "D15",
+      "ticker": "2347",
+      "action": "ADD",
+      "target_weight": 0.00297074,
+      "inference_refs": [
+        "I15"
+      ],
+      "risk_check": "依官方公式取整後為 31 張、實際約 0.30%,≤ 個股上限 10%"
+    },
+    {
+      "decision_id": "D16",
+      "ticker": "1301",
+      "action": "BUY",
+      "target_weight": 0.00296495,
+      "inference_refs": [
+        "I16"
+      ],
+      "risk_check": "依官方公式取整後為 40 張、實際約 0.30%,≤ 個股上限 10%"
+    },
+    {
+      "decision_id": "D17",
+      "ticker": "2412",
+      "action": "BUY",
+      "target_weight": 0.00291209,
+      "inference_refs": [
+        "I17"
+      ],
+      "risk_check": "依官方公式取整後為 18 張、實際約 0.29%,≤ 個股上限 10%"
+    },
+    {
+      "decision_id": "D18",
+      "ticker": "2379",
+      "action": "BUY",
+      "target_weight": 0.00239534,
+      "inference_refs": [
+        "I20"
+      ],
+      "risk_check": "依官方公式取整後為 3 張、實際約 0.24%,≤ 個股上限 10%"
+    },
+    {
+      "decision_id": "D19",
+      "ticker": "3189",
+      "action": "SELL_ALL",
+      "target_weight": 0.0,
+      "inference_refs": [
+        "I21"
+      ],
+      "risk_check": "出清後不再持有"
+    },
+    {
+      "decision_id": "D20",
+      "ticker": "3231",
+      "action": "SELL_ALL",
+      "target_weight": 0.0,
+      "inference_refs": [
+        "I22"
+      ],
+      "risk_check": "出清後不再持有"
+    },
+    {
+      "decision_id": "D21",
+      "ticker": "3264",
+      "action": "SELL_ALL",
+      "target_weight": 0.0,
+      "inference_refs": [
+        "I23"
+      ],
+      "risk_check": "出清後不再持有"
+    },
+    {
+      "decision_id": "D22",
+      "ticker": "6147",
+      "action": "SELL_ALL",
+      "target_weight": 0.0,
+      "inference_refs": [
+        "I24"
+      ],
+      "risk_check": "出清後不再持有"
+    }
+  ],
+  "no_trade_decisions": [
+    {
+      "ticker": "3034",
+      "reason_refs": [
+        "I18"
+      ],
+      "reason": "聯詠 選股分數排名第 17 名,不屬主力前 13 名;依本 ETF 規則以小部位(約 0.29%)補足持股至 20 檔(比賽下限),不承擔主要報酬來源,不適用主力的排名與均線出場條件,於本次調整日依排名重新挑選 → 維持部位"
+    },
+    {
+      "ticker": "3324",
+      "reason_refs": [
+        "I19"
+      ],
+      "reason": "雙鴻 選股分數排名第 14 名,不屬主力前 13 名;依本 ETF 規則以小部位(約 0.28%)補足持股至 20 檔(比賽下限),不承擔主要報酬來源,不適用主力的排名與均線出場條件,於本次調整日依排名重新挑選 → 維持部位"
+    }
+  ],
+  "orders": [
+    {
+      "ticker": "4938",
+      "side": "SELL",
+      "shares": 106000,
+      "decision_ref": "D1",
+      "derivation_detail": "floor(0.05922939×986,436,418/102.5/1000)×1000=570,000;現持 676,000 → SELL 106,000"
+    },
+    {
+      "ticker": "1802",
+      "side": "SELL",
+      "shares": 125000,
+      "decision_ref": "D2",
+      "derivation_detail": "floor(0.05921673×986,436,418/63.7/1000)×1000=917,000;現持 1,042,000 → SELL 125,000"
+    },
+    {
+      "ticker": "6505",
+      "side": "SELL",
+      "shares": 89000,
+      "decision_ref": "D3",
+      "derivation_detail": "floor(0.05920506×986,436,418/103.0/1000)×1000=567,000;現持 656,000 → SELL 89,000"
+    },
+    {
+      "ticker": "1303",
+      "side": "SELL",
+      "shares": 38000,
+      "decision_ref": "D4",
+      "derivation_detail": "floor(0.05919997×986,436,418/301.0/1000)×1000=194,000;現持 232,000 → SELL 38,000"
+    },
+    {
+      "ticker": "1815",
+      "side": "SELL",
+      "shares": 83000,
+      "decision_ref": "D5",
+      "derivation_detail": "floor(0.05918414×986,436,418/139.0/1000)×1000=420,000;現持 503,000 → SELL 83,000"
+    },
+    {
+      "ticker": "2377",
+      "side": "BUY",
+      "shares": 356000,
+      "decision_ref": "D6",
+      "derivation_detail": "floor(0.05917874×986,436,418/156.5/1000)×1000=373,000;現持 17,000 → BUY 356,000"
+    },
+    {
+      "ticker": "2609",
+      "side": "SELL",
+      "shares": 218000,
+      "decision_ref": "D7",
+      "derivation_detail": "floor(0.05917121×986,436,418/64.0/1000)×1000=912,000;現持 1,130,000 → SELL 218,000"
+    },
+    {
+      "ticker": "1326",
+      "side": "BUY",
+      "shares": 754000,
+      "decision_ref": "D8",
+      "derivation_detail": "floor(0.05916807×986,436,418/73.6/1000)×1000=793,000;現持 39,000 → BUY 754,000"
+    },
+    {
+      "ticker": "2615",
+      "side": "SELL",
+      "shares": 97000,
+      "decision_ref": "D9",
+      "derivation_detail": "floor(0.05911906×986,436,418/119.5/1000)×1000=488,000;現持 585,000 → SELL 97,000"
+    },
+    {
+      "ticker": "2603",
+      "side": "SELL",
+      "shares": 57000,
+      "decision_ref": "D10",
+      "derivation_detail": "floor(0.05899696×986,436,418/274.5/1000)×1000=212,000;現持 269,000 → SELL 57,000"
+    },
+    {
+      "ticker": "3044",
+      "side": "SELL",
+      "shares": 15000,
+      "decision_ref": "D11",
+      "derivation_detail": "floor(0.05877243×986,436,418/527.0/1000)×1000=110,000;現持 125,000 → SELL 15,000"
+    },
+    {
+      "ticker": "3711",
+      "side": "BUY",
+      "shares": 82000,
+      "decision_ref": "D12",
+      "derivation_detail": "floor(0.05876784×986,436,418/674.0/1000)×1000=86,000;現持 4,000 → BUY 82,000"
+    },
+    {
+      "ticker": "3653",
+      "side": "SELL",
+      "shares": 2000,
+      "decision_ref": "D13",
+      "derivation_detail": "floor(0.05772617×986,436,418/6320.0/1000)×1000=9,000;現持 11,000 → SELL 2,000"
+    },
+    {
+      "ticker": "3105",
+      "side": "BUY",
+      "shares": 5000,
+      "decision_ref": "D14",
+      "derivation_detail": "floor(0.00298639×986,436,418/588.0/1000)×1000=5,000;現持 0 → BUY 5,000"
+    },
+    {
+      "ticker": "2347",
+      "side": "BUY",
+      "shares": 2000,
+      "decision_ref": "D15",
+      "derivation_detail": "floor(0.00297074×986,436,418/94.5/1000)×1000=31,000;現持 29,000 → BUY 2,000"
+    },
+    {
+      "ticker": "1301",
+      "side": "BUY",
+      "shares": 40000,
+      "decision_ref": "D16",
+      "derivation_detail": "floor(0.00296495×986,436,418/73.1/1000)×1000=40,000;現持 0 → BUY 40,000"
+    },
+    {
+      "ticker": "2412",
+      "side": "BUY",
+      "shares": 18000,
+      "decision_ref": "D17",
+      "derivation_detail": "floor(0.00291209×986,436,418/159.5/1000)×1000=18,000;現持 0 → BUY 18,000"
+    },
+    {
+      "ticker": "2379",
+      "side": "BUY",
+      "shares": 3000,
+      "decision_ref": "D18",
+      "derivation_detail": "floor(0.00239534×986,436,418/785.0/1000)×1000=3,000;現持 0 → BUY 3,000"
+    },
+    {
+      "ticker": "3189",
+      "side": "SELL",
+      "shares": 70000,
+      "decision_ref": "D19",
+      "derivation_detail": "floor(0.0×986,436,418/910.0/1000)×1000=0;現持 70,000 → SELL 70,000"
+    },
+    {
+      "ticker": "3231",
+      "side": "SELL",
+      "shares": 15000,
+      "decision_ref": "D20",
+      "derivation_detail": "floor(0.0×986,436,418/181.5/1000)×1000=0;現持 15,000 → SELL 15,000"
+    },
+    {
+      "ticker": "3264",
+      "side": "SELL",
+      "shares": 283000,
+      "decision_ref": "D21",
+      "derivation_detail": "floor(0.0×986,436,418/216.5/1000)×1000=0;現持 283,000 → SELL 283,000"
+    },
+    {
+      "ticker": "6147",
+      "side": "SELL",
+      "shares": 344000,
+      "decision_ref": "D22",
+      "derivation_detail": "floor(0.0×986,436,418/191.5/1000)×1000=0;現持 344,000 → SELL 344,000"
+    }
+  ],
+  "agent_metadata": {
+    "model_provider": "anthropic",
+    "model_version": "claude-haiku-5-5 + claude-sonnet-5-5",
+    "run_started_at": "2026-11-02T19:40:24+08:00",
+    "run_completed_at": "2026-11-02T19:41:27+08:00",
+    "code_version": "sha256:467976135dac",
+    "tool_use_count": 3,
+    "input_tokens": 23096,
+    "output_tokens": 7650
+  }
+}
