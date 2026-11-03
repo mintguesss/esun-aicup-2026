@@ -400,10 +400,10 @@ function render(d) {
     (rk ? rankCard(rk, d) : "");
   const max = Math.max(...d.rows.map(r => r.weight));
   const ups = d.rows.filter(r => r.chg > 0).length;
-  $("holdsum").innerHTML = `${d.rows.length} 檔・<span class="up">漲 ${ups}</span>・<span class="down">跌 ${d.rows.filter(r => r.chg < 0).length}</span>`;
+  $("holdsum").innerHTML = `${d.rows.filter(r => r.shares).length} 檔・<span class="up">漲 ${ups}</span>・<span class="down">跌 ${d.rows.filter(r => r.chg < 0).length}</span>`;
   const rows = [...d.rows].sort((a, b) => b[sortKey] - a[sortKey]);
-  $("rows").innerHTML = rows.map(r => `<div class="row">
-    <div style="min-width:0"><div class="nm">${esc(r.name)}<span>${r.code}</span></div>
+  $("rows").innerHTML = rows.map(r => `<div class="row"${r.shares ? "" : ' style="opacity:.55"'}>
+    <div style="min-width:0"><div class="nm">${esc(r.name)}<span>${r.code}</span>${trade(r)}</div>
       <div class="meta2">${(r.weight * 100).toFixed(1)}% · ${r.price.toLocaleString()}${r.live ? "" : " · 無報價"}</div></div>
     ${spark(r.spark, r.close)}
     <div class="rt"><span class="chg ${cls(r.chg)}">${pct(r.chg)}</span><div class="pnl ${cls(r.pnl)}">${wan(r.pnl)}</div></div></div>`).join("");
@@ -433,7 +433,7 @@ function renderTimes(d) {
   $("times").innerHTML = [
     ["即時價(證交所)", u.quote || "—", "每 30 秒"],
     ["盤中走勢(Yahoo 5 分線)", u.intraday || "還沒開盤", "每 5 分鐘"],
-    ["持股與現金(平台資料包)", `${md(d.as_of)} 結算`, settleOld ? "下載新資料包後更新" : ""],
+    ["持股與現金(平台資料包)", `${md(d.as_of)} 結算`, d.est ? `已套用今日 ${d.est.orders} 筆委託:盤中均價估算成交,收盤結算後校正` : settleOld ? "下載新資料包後更新" : ""],
     ["平台名次", rk ? `${md(rk.as_of)} 結算${u.rank ? `・${u.rank} 抓` : ""}` : "—", rankOld ? "約 16:30 平台結算,叫 Claude 更新" : ""],
   ].map(([k, v, n], i) => `<div><span>${k}${n ? `<br><small class="${(i > 1 && n) ? "wait" : "mut"}">${n}</small>` : ""}</span><b>${v}</b></div>`).join("");
 }
@@ -485,15 +485,23 @@ function homeHold(d) {
   const tot = {};
   (sd ? sd.stocks : []).forEach(r => tot[r.code] = r);
   const ups = d.rows.filter(r => r.chg > 0).length;
-  $("hhsum").innerHTML = `${d.rows.length} 檔・<span class="up">漲 ${ups}</span>・<span class="down">跌 ${d.rows.filter(r => r.chg < 0).length}</span>`;
+  $("hhsum").innerHTML = `${d.rows.filter(r => r.shares).length} 檔${d.est ? `・<span style="color:var(--warn)">含今日 ${d.est.orders} 筆委託(估算)</span>` : ""}・<span class="up">漲 ${ups}</span>・<span class="down">跌 ${d.rows.filter(r => r.chg < 0).length}</span>`;
   $("hht").innerHTML = `<thead><tr><th>股票</th><th>權重</th><th>現價</th><th>今日走勢</th><th>今日漲跌</th><th>今日損益</th><th>成本均價</th><th>開賽以來損益</th><th>報酬率</th></tr></thead><tbody>` +
     d.rows.map(r => { const t = tot[r.code] || {};
-      return `<tr><td>${esc(r.name)}<span class="c">${r.code}</span></td>
+      return `<tr${r.shares ? "" : ' style="opacity:.55"'}><td>${esc(r.name)}<span class="c">${r.code}</span>${trade(r)}</td>
       <td><div class="wbar"><i style="width:${Math.min(100, r.weight / .1 * 100)}%"></i></div>${(r.weight * 100).toFixed(1)}%</td>
       <td>${r.price.toLocaleString()}${r.live ? "" : ' <span class="c">無報價</span>'}</td><td>${spark(r.spark, r.close)}</td>
       <td><span class="chg ${cls(r.chg)}">${pct(r.chg)}</span></td><td class="${cls(r.pnl)}">${wan(r.pnl)}</td>
       <td>${t.avg ? t.avg.toLocaleString(undefined, {maximumFractionDigits: 2}) : "—"}</td>
       <td class="${cls(t.pnl)}"><b>${t.pnl == null ? "—" : wan(t.pnl)}</b></td><td class="${cls(t.ret)}">${t.ret == null ? "—" : pct(t.ret)}</td></tr>`; }).join("") + "</tbody>";
+}
+
+// 今天的委託(平台還沒結算,儀表板先用盤中均價估算成交)
+function trade(r) {
+  if (r.prev_shares == null || r.prev_shares === r.shares) return "";
+  const n = r.shares - r.prev_shares;
+  const t = !r.shares ? "今日出清" : !r.prev_shares ? `今日新買 ${r.shares.toLocaleString()}` : `今日${n > 0 ? "加碼 +" : "減碼 "}${n.toLocaleString()}`;
+  return ` <span class="tag${r.shares ? " on" : ""}">${t}</span>`;
 }
 
 // ---- 統計頁 ----

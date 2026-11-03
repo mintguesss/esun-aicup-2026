@@ -2,8 +2,9 @@
 
     pythonw -m agent.live          # 只聽 127.0.0.1:8790,由 `tailscale serve` 轉給 tailnet 裡的裝置
 
-估算方式:最新一份平台資料包的持股 × 即時價 + 現金。當天委託以當日均價成交,成交本身不改變淨值,
-所以用前一天結算的持股估算就很接近;平台名次只有後台看得到,記在 data/rank.json(使用者截圖給 Claude 校正)。
+估算方式:最新一份平台資料包的持股 × 即時價 + 現金。平台收盤後才結算,所以當天有委託時先自己估:
+用盤中成交量加權均價當成交價、扣掉實際交易成本(10/27 實測買進約 1.43%,賣出再加 0.3% 證交稅),
+算出成交後的持股和現金再乘即時價;平台名次只有後台看得到,記在 data/rank.json(使用者截圖給 Claude 校正)。
 """
 import json
 import sys
@@ -78,22 +79,55 @@ def intraday(codes, force=False):
     import yfinance as yf
     sym = {r["symbol"].split(".")[0]: r["symbol"] for r in universe.load()}
     tick = {c: sym.get(c, f"{c}.TW") for c in codes}
-    out = {}
+    out, vw = {}, {}
     try:
         df = yf.download(list(tick.values()), period="1d", interval="5m", progress=False, auto_adjust=False,
                          group_by="ticker", threads=True)
         today = str(date.today())
         for c, s in tick.items():
             try:
-                cl = df[s]["Close"].dropna()
+                x = df[s][["Close", "Volume"]].dropna()
             except KeyError:
                 continue
-            cl = cl[[str(i.date()) == today for i in cl.index]]
-            out[c] = [(i.strftime("%H:%M"), round(float(v), 4)) for i, v in cl.items()]
+            x = x[[str(i.date()) == today for i in x.index]]
+            out[c] = [(i.strftime("%H:%M"), round(float(v), 4)) for i, v in x["Close"].items()]
+            if x["Volume"].sum() > 0:
+                vw[c] = float((x["Close"] * x["Volume"]).sum() / x["Volume"].sum())
     except Exception as e:
         print(f"[warn] 盤中 5 分鐘線失敗:{e}", flush=True)
-    _intra.update(t=time.time(), data=out)
+    _intra.update(t=time.time(), data=out, vwap=vw)
     return out
+
+
+COST_BUY, COST_SELL = 0.01426, 0.01426 + 0.003      # 10/27 實測:成交金額以外的現金減少約 1.43%
+
+
+def pending_orders(as_of, session):
+    """今天(結算日之後的交易日)要成交、平台還沒結算的委託;沒有就回傳空的。"""
+    if not as_of or str(session) <= as_of:
+        return []
+    f = dplan_file(session)
+    return json.loads(f.read_text(encoding="utf-8")).get("orders", []) if f else []
+
+
+def apply_orders(orders, hold, cash, px):
+    """用估計成交價 px 把委託套到持股上:回傳(新持股 {代號: 股數}, 新現金, {代號: 今天現金流})。"""
+    sh = {c: n for c, (n, _) in hold.items()}
+    flow = {}
+    for o in sorted(orders, key=lambda o: o["side"] != "SELL"):
+        c, n, p = o["ticker"], int(o["shares"]), px.get(o["ticker"])
+        if not p:
+            continue
+        if o["side"] == "SELL":
+            n = min(n, sh.get(c, 0))
+            v = n * p * (1 - COST_SELL)
+            sh[c] = sh.get(c, 0) - n
+        else:
+            v = -n * p * (1 + COST_BUY)
+            sh[c] = sh.get(c, 0) + n
+        cash += v
+        flow[c] = flow.get(c, 0.0) + v
+    return sh, cash, flow
 
 
 def intraday_series(intra, hold, cash, nav0, prev, live):
@@ -138,13 +172,29 @@ def snapshot(force=False):
             except Exception as e:
                 print(f"[warn] {ETF} 基準價失敗:{e}", flush=True)
         as_of, cash, nav0, hold = settlement()
-        q = daily._mis_quotes(list(hold) + ["0050", ETF])
+        now = datetime.now()
+        orders = pending_orders(as_of, last_session(now))
+        codes = list(dict.fromkeys(list(hold) + [o["ticker"] for o in orders]))
+        q = daily._mis_quotes(codes + ["0050", ETF])
+        intra = intraday(codes + ["0050", ETF], force) if daily.trading(now.date()) else {}
+        for c in codes:                                       # 新買進的股票沒有前一天結算價,用即時報價的昨收
+            if c not in hold and c in q:
+                hold[c] = (0, q[c][1])
+        sh, flow, est = {c: n for c, (n, _) in hold.items()}, {}, None
+        if orders:
+            fill = {c: _intra.get("vwap", {}).get(c) or (q[c][0] if c in q else None) for c in codes}
+            sh, cash, flow = apply_orders(orders, hold, cash, fill)
+            est = {"orders": len(orders), "fill": {c: round(v, 2) for c, v in fill.items() if v}}
         rows, mv = [], 0.0
-        for c, (n, close) in hold.items():
+        for c, (n0, close) in hold.items():
+            n = sh.get(c, 0)
+            if not n and not n0:
+                continue
             px = q.get(c, (close, close))[0]
             mv += n * px
-            rows.append({"code": c, "name": _NAMES.get(c, c), "shares": n, "price": px, "close": close,
-                         "chg": px / close - 1, "pnl": n * (px - close), "live": c in q})
+            rows.append({"code": c, "name": _NAMES.get(c, c), "shares": n, "prev_shares": n0, "price": px,
+                         "close": close, "chg": px / close - 1, "pnl": n * px - n0 * close + flow.get(c, 0.0),
+                         "live": c in q})
         nav = cash + mv
         for r in rows:
             r["weight"] = r["shares"] * r["price"] / nav
@@ -154,22 +204,21 @@ def snapshot(force=False):
         for c, v in (("0050", b), (ETF, e)):
             if v:
                 prev[c] = v[1]
-        intra = intraday(list(hold) + ["0050", ETF], force) if daily.trading(datetime.now().date()) else {}
         for r in rows:
             r["spark"] = [p for _, p in intra.get(r["code"], [])] + [r["price"]]
         rk = json.loads((DATA / "rank.json").read_text(encoding="utf-8")) if (DATA / "rank.json").exists() else []
-        now = datetime.now()
         d = {"time": now.strftime("%m/%d %H:%M:%S"), "as_of": as_of, "nav": nav, "nav0": nav0, "cash": cash,
              "day": nav / nav0 - 1, "cum": nav / 1e9 - 1,
              "bench_day": b[0] / b[1] - 1 if b else None, "bench_cum": b[0] / _BASE - 1 if b else None,
              "etf_day": e[0] / e[1] - 1 if e else None, "etf_cum": e[0] / _EBASE - 1 if e and _EBASE else None,
-             "rows": rows, "missing": sum(1 for r in rows if not r["live"]), "rank": rk[-1] if rk else None,
+             "rows": rows, "missing": sum(1 for r in rows if not r["live"]), "rank": rk[-1] if rk else None, "est": est,
              "trading": daily.trading(now.date()), "session": str(last_session(now)),
              # 各項資料的時間:App 上顯示,看得出哪些是即時、哪些在等平台
              "updated": {"quote": now.strftime("%m/%d %H:%M:%S"),
                          "intraday": datetime.fromtimestamp(_intra["t"]).strftime("%m/%d %H:%M") if intra else None,
                          "settle": as_of, "rank": rk[-1].get("fetched") if rk else None}}
-        d["series"] = intraday_series(intra, hold, cash, nav0, prev, [round(d["day"], 6), round(d["bench_day"] or 0, 6),
+        after = {c: (sh.get(c, 0), close) for c, (_, close) in hold.items()}
+        d["series"] = intraday_series(intra, after, cash, nav0, prev, [round(d["day"], 6), round(d["bench_day"] or 0, 6),
                                                                       round(d["etf_day"] or 0, 6)]) or series(now.date())
         _cache.update(t=time.time(), data=d)
         return d

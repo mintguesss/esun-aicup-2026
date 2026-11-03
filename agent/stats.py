@@ -138,16 +138,24 @@ def build(live=None):
     if live and live.get("as_of") == as_of and live.get("session", "") > (as_of or ""):
         today = {r["code"]: r for r in live["rows"]}
     nav = (live or {}).get("nav") if today else (days[-1]["nav"] if days else NAV0)
-    stocks = []
-    for s in base["stocks"].values():
+    stocks, base_st = [], dict(base["stocks"])
+    for c, q in today.items():                      # 今天才新買進的股票,平台還沒有它的結算資料
+        if c not in base_st:
+            base_st[c] = {"code": c, "name": q["name"], "shares": 0, "cost": 0.0, "realized": 0.0, "fees": 0.0,
+                          "bought": -q["pnl"] + q["shares"] * q["price"], "pnl": 0.0, "days": 0, "first": live["session"],
+                          "exit": None, "buys": 1, "sells": 0, "close": q["close"], "daily": {}}
+    for s in base_st.values():
         r = {k: v for k, v in s.items() if k != "daily"}
         q = today.get(s["code"])
         price = q["price"] if q else s["close"]
         r["today"] = q["pnl"] if q else 0.0
-        r["price"], r["value"] = price, s["shares"] * price
-        r["unrealized"] = r["value"] - s["cost"] if s["shares"] else 0.0
+        if q and q.get("prev_shares") is not None and q["shares"] != s["shares"]:   # 今天有委託:持股用估算成交後的
+            r["shares"] = q["shares"]
+            r["exit"] = r["exit"] if q["shares"] else live["session"]
+        r["price"], r["value"] = price, r["shares"] * price
+        r["unrealized"] = r["value"] - s["cost"] if r["shares"] and s["shares"] else 0.0
         r["pnl"] = s["pnl"] + r["today"]
-        r["avg"] = s["cost"] / s["shares"] if s["shares"] else None
+        r["avg"] = s["cost"] / s["shares"] if s["shares"] and r["shares"] else None
         r["ret"] = r["pnl"] / s["bought"] if s["bought"] else 0.0
         r["weight"] = r["value"] / nav if nav else 0.0
         r["contrib"] = r["pnl"] / NAV0
