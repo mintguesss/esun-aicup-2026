@@ -3,7 +3,7 @@
     pythonw -m agent.live          # 只聽 127.0.0.1:8790,由 `tailscale serve` 轉給 tailnet 裡的裝置
 
 估算方式:最新一份平台資料包的持股 × 即時價 + 現金。平台收盤後才結算,所以當天有委託時先自己估:
-用盤中成交量加權均價當成交價、扣掉實際交易成本(10/27 實測買進約 1.43%,賣出再加 0.3% 證交稅),
+用盤中成交量加權均價當成交價、扣手續費 0.1425%(賣出再加 0.3% 證交稅,11/3 實測相符),
 算出成交後的持股和現金再乘即時價;平台名次只有後台看得到,記在 data/rank.json(使用者截圖給 Claude 校正)。
 """
 import json
@@ -99,7 +99,7 @@ def intraday(codes, force=False):
     return out
 
 
-COST_BUY, COST_SELL = 0.01426, 0.01426 + 0.003      # 10/27 實測:成交金額以外的現金減少約 1.43%
+COST_BUY, COST_SELL = 0.001425, 0.001425 + 0.003    # 11/3 實測現金變動和手續費 + 證交稅吻合
 
 
 def pending_orders(as_of, session):
