@@ -6,10 +6,14 @@
 
     python -m agent.llm            看用量(每天、每種用途、剩多少)
     python -m agent.llm --ping     用最便宜的方式確認金鑰能用(約 0.0001 美元)
+    python -m agent.llm --local    測試本地模型
+
+API 額度用完、超過上限或連不上時,改用本機 Ollama 的模型(免費,輸出轉成台灣繁體);本機也不行才丟例外。
 """
 import json
 import os
 import sys
+import urllib.request
 from datetime import date, datetime
 
 from .paths import DATA
@@ -22,12 +26,44 @@ MODELS = {"haiku": "claude-haiku-5-5", "sonnet": "claude-sonnet-5-5", "opus": "c
 PRICE = {"claude-haiku-5-5": (0.10, 0.50), "claude-sonnet-5-5": (2.0, 10.0), "claude-opus-5-5": (4.0, 20.0)}
 
 
+LOCAL = os.environ.get("LLM_LOCAL", "qwen3:14b")          # 本機 Ollama 的模型
+OLLAMA = "http://localhost:11434/api/chat"
+
+
 class BudgetExceeded(RuntimeError):
     pass
 
 
 def available():
-    return bool(os.environ.get("ANTHROPIC_API_KEY"))
+    return bool(os.environ.get("ANTHROPIC_API_KEY")) or local_ok()
+
+
+def local_ok():
+    try:
+        with urllib.request.urlopen(OLLAMA.replace("/chat", "/tags"), timeout=3) as r:
+            return any(m["name"] == LOCAL for m in json.loads(r.read())["models"])
+    except Exception:
+        return False
+
+
+def call_local(purpose, system, user, max_tokens=16000):
+    """本機 Ollama:要求只回 JSON(呼叫端都解析 JSON),輸出一律轉成台灣繁體。"""
+    body = {"model": LOCAL, "stream": False, "think": False, "format": "json",
+            "options": {"num_ctx": 16384, "num_predict": min(max_tokens, 6000), "temperature": 0.2},
+            "messages": [{"role": "system", "content": system + "\n\n所有文字一律使用台灣繁體中文,不要用簡體字。"},
+                         {"role": "user", "content": user}]}
+    req = urllib.request.Request(OLLAMA, json.dumps(body, ensure_ascii=False).encode("utf-8"),
+                                 {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=900) as r:
+        j = json.loads(r.read().decode("utf-8"))
+    from opencc import OpenCC
+    text = OpenCC("s2twp").convert(j["message"]["content"])
+    u = {"ts": datetime.now().replace(microsecond=0).isoformat(), "purpose": purpose, "model": f"local:{LOCAL}",
+         "input_tokens": j.get("prompt_eval_count", 0), "output_tokens": j.get("eval_count", 0), "usd": 0.0}
+    led = _load()
+    led["calls"].append(u)
+    _save(led)
+    return text, u
 
 
 def _load():
@@ -56,8 +92,18 @@ def estimate(model, in_tokens, out_tokens):
 
 
 def call(purpose, model, system, user, effort="low", max_tokens=16000):
-    """呼叫 Claude,回傳 (文字, 用量 dict)。超過上限、沒金鑰、拒答都丟例外,呼叫端要接住並改用備案。"""
-    if not available():
+    """呼叫 Claude,回傳 (文字, 用量 dict);API 不能用就改用本機模型。都不行丟例外,呼叫端要接住並改用備案。"""
+    try:
+        return call_api(purpose, model, system, user, effort, max_tokens)
+    except Exception as e:
+        if not local_ok():
+            raise
+        print(f"[warn] Claude API 不能用({type(e).__name__}: {str(e)[:120]}),改用本機 {LOCAL}", flush=True)
+        return call_local(purpose, system, user, max_tokens)
+
+
+def call_api(purpose, model, system, user, effort="low", max_tokens=16000):
+    if not os.environ.get("ANTHROPIC_API_KEY"):
         raise BudgetExceeded("沒有設定 ANTHROPIC_API_KEY(填在專案根目錄的 .env)")
     led = _load()
     total, today = spent(led), spent(led, date.today())
@@ -116,7 +162,10 @@ def report():
 
 def main():
     getattr(sys.stdout, "reconfigure", lambda **k: None)(encoding="utf-8")
-    if "--ping" in sys.argv:
+    if "--local" in sys.argv:
+        text, u = call_local("ping", "只回 JSON:{\"ok\": \"好\"}", "測試", max_tokens=200)
+        print(f"本機模型可用:{u['model']},回覆「{text.strip()[:40]}」")
+    elif "--ping" in sys.argv:
         text, u = call("ping", "haiku", "只回答 OK。", "測試", max_tokens=1000)
         print(f"金鑰可用:{u['model']},回覆「{text.strip()[:20]}」,花費 ${u['usd']:.6f}")
     print(report())
