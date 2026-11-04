@@ -72,8 +72,8 @@ def _roc(s):
     return f"{int(s[:-4]) + 1911}-{s[-4:-2]}-{s[-2:]}" if len(s) >= 7 else s
 
 
-def mops_web(days=2):
-    """備援:公開資訊觀測站網頁版的上市重大訊息(今天和昨天),格式和 mops() 相同。"""
+def mops_web(typek="sii", days=2):
+    """公開資訊觀測站網頁版的重大訊息(今天和昨天;sii 上市、otc 上櫃),格式和 mops() 相同。"""
     from datetime import date, timedelta
     out = []
     # 每一列的欄位名稱帶列號:第 i 列是 h{i}1 代號、h{i}2 日期、h{i}4 主旨、h{i}8 說明
@@ -81,7 +81,7 @@ def mops_web(days=2):
                      r"name='h(?P=i)4' value='([^']*)'.*?name='h(?P=i)8' value='([^']*)'", re.S)
     for k in range(days):
         d = date.today() - timedelta(days=k)
-        body = urllib.parse.urlencode({"encodeURIComponent": 1, "step": 1, "step00": 0, "firstin": 1, "off": 1, "TYPEK": "sii",
+        body = urllib.parse.urlencode({"encodeURIComponent": 1, "step": 1, "step00": 0, "firstin": 1, "off": 1, "TYPEK": typek,
                                        "year": d.year - 1911, "month": f"{d.month:02d}", "day": f"{d.day:02d}"}).encode()
         req = urllib.request.Request(MOPS_WEB, body, {"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=60) as r:
@@ -95,26 +95,31 @@ def mops_web(days=2):
 
 
 def mops():
-    """公開資訊觀測站每日重大訊息(上市 + 上櫃):[{date, code, subject, text}]。"""
+    """公開資訊觀測站每日重大訊息(上市 + 上櫃):[{date, code, subject, text}],最新的在前。
+    OpenAPI 會落後一天,所以一律併入網頁版的最新訊息;某市場兩邊都抓不到才記進 MOPS_FAILED。"""
     out = []
     MOPS_FAILED.clear()
-    for url, ck in [(MOPS_TW, "公司代號"), (MOPS_OT, "SecuritiesCompanyCode")]:
+    for url, ck, typek, label in [(MOPS_TW, "公司代號", "sii", "上市"), (MOPS_OT, "SecuritiesCompanyCode", "otc", "上櫃")]:
+        api_ok = web_ok = True
         try:
             for r in _get(url):
                 subj = next((v for k, v in r.items() if k.strip() == "主旨"), "")
                 out.append({"date": _roc(r.get("發言日期", "")), "code": str(r.get(ck, "")).strip(),
                             "subject": _clean(subj, 120), "text": _clean(r.get("說明"), 200)})
         except Exception as e:
+            api_ok = False
             print(f"[warn] 重大訊息抓取失敗({url.split('/')[-1]}):{type(e).__name__}")
-            if url == MOPS_TW:
-                try:
-                    out += mops_web()
-                    print("上市重大訊息改用公開資訊觀測站網頁版")
-                    continue
-                except Exception as e2:
-                    print(f"[warn] 網頁版重大訊息也失敗:{type(e2).__name__}")
-            MOPS_FAILED.append("上市" if url == MOPS_TW else "上櫃")
-    return out
+        try:
+            out += mops_web(typek)
+        except Exception as e:
+            web_ok = False
+            print(f"[warn] 網頁版{label}重大訊息失敗:{type(e).__name__}")
+        if not api_ok and not web_ok:
+            MOPS_FAILED.append(label)
+        elif not web_ok:
+            MOPS_FAILED.append(f"{label}最新")
+    uniq = {(a["date"], a["code"], a["subject"]): a for a in out}
+    return sorted(uniq.values(), key=lambda a: a["date"], reverse=True)
 
 
 def by_stock(news, symbols):
