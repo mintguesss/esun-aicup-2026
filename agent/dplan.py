@@ -101,6 +101,50 @@ def _px(x):
         return None
 
 
+def official_bars(day):
+    """交易所某一天的日K {代號: {Open, High, Low, Close, Volume}}(證交所、櫃買中心盤後資料)。"""
+    import csv
+    import io
+    d = pd.Timestamp(day)
+    out = {}
+    def add(c, o, h, l, cl, v):
+        o, h, l, cl, v = _px(o), _px(h), _px(l), _px(cl), _px(v)
+        if cl and v:
+            out[c.strip()] = {"Open": o or cl, "High": h or cl, "Low": l or cl, "Close": cl, "Volume": v}
+    try:
+        for r in list(csv.reader(io.StringIO(_get_text(TWSE_DAY.format(d.strftime("%Y%m%d"))))))[1:]:
+            if len(r) >= 9 and _roc(r[0]) == str(d.date()):      # 這個網址可能回傳最新一天,不是指定的日期
+                add(r[1], r[5], r[6], r[7], r[8], r[3])
+    except Exception as e:
+        print(f"[warn] 證交所日K失敗:{type(e).__name__}")
+    try:
+        j = json.loads(_get_text(TPEX_DAY.format(d.strftime("%Y/%m/%d").replace("/", "%2F"))))
+        for t in j.get("tables", []):
+            for r in t.get("data", []):
+                if len(r) >= 9:
+                    add(r[0], r[4], r[5], r[6], r[2], r[8])
+    except Exception as e:
+        print(f"[warn] 櫃買中心日K失敗:{type(e).__name__}")
+    return out
+
+
+def fill_official_bars(prices, day):
+    """Yahoo 偶爾整批缺某天(2026-11-04 的收盤價全是 NaN):缺的那根用交易所官方日K補上,就地修改 prices。"""
+    ts = pd.Timestamp(day)
+    lack = [s for s, df in prices.items() if ts not in df.index and df.index[-1] < ts]
+    if not lack:
+        return 0
+    bars = official_bars(day)
+    n = 0
+    for s in lack:
+        b = bars.get(s.split(".")[0])
+        if b:
+            prices[s] = pd.concat([prices[s], pd.DataFrame([b], index=[ts])[prices[s].columns]])
+            n += 1
+    print(f"[warn] Yahoo 缺 {day} 的日K {len(lack)} 檔,用交易所官方資料補上 {n} 檔", flush=True)
+    return n
+
+
 def official_closes(day=None):
     """交易所某一天的收盤價 {代號: (價, 日期)}。
     主要來源:證交所/櫃買中心網站的「盤後資訊」(可指定日期、收盤後就更新);
@@ -667,6 +711,8 @@ def main(argv=None):
         except Exception as e:
             print(f"[warn] 月營收更新失敗,用上次的資料:{e}")
     prices, uni = P.load(), universe.load()
+    if dp.get("as_of_date"):
+        fill_official_bars(prices, dp["as_of_date"])
     doc, sm = build(dp, prices, uni, S.AGGRESSIVE, state, model, fetch_news="--no-news" not in args)
     errs, _ = check(doc, dp)
     perrs, w = post_trade_check(doc, dp, {code(s): v for s, v in sm["close"].items()}, {r["symbol"] for r in uni})
