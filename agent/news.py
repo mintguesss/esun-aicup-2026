@@ -20,6 +20,7 @@ import urllib.request
 URL = "https://api.cnyes.com/media/api/v1/newslist/category/tw_stock?limit=30&page={}"
 MOPS_TW = "https://openapi.twse.com.tw/v1/opendata/t187ap04_L"
 MOPS_OT = "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap04_O"
+MOPS_FAILED = []          # 最近一次 mops() 沒抓到的來源(上市/上櫃),D-Plan 要照實寫出
 
 SYSTEM = """你是投資組合的風險檢查員。輸入是幾檔台股最近幾天的新聞(標題與內文摘錄)和公開資訊觀測站的重大訊息。
 只找「重大利空」:掏空/舞弊/檢調搜索、財報大幅虧損或大幅下修財測、主要客戶流失、停工/重大事故、被處置或可能下市、
@@ -72,6 +73,7 @@ def _roc(s):
 def mops():
     """公開資訊觀測站每日重大訊息(上市 + 上櫃):[{date, code, subject, text}]。"""
     out = []
+    MOPS_FAILED.clear()
     for url, ck in [(MOPS_TW, "公司代號"), (MOPS_OT, "SecuritiesCompanyCode")]:
         try:
             for r in _get(url):
@@ -79,6 +81,7 @@ def mops():
                 out.append({"date": _roc(r.get("發言日期", "")), "code": str(r.get(ck, "")).strip(),
                             "subject": _clean(subj, 120), "text": _clean(r.get("說明"), 200)})
         except Exception as e:
+            MOPS_FAILED.append("上市" if url == MOPS_TW else "上櫃")
             print(f"[warn] 重大訊息抓取失敗({url.split('/')[-1]}):{type(e).__name__}")
     return out
 

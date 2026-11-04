@@ -549,6 +549,8 @@ def dplan_job():
         if high:
             lines.append("⚠ 自我審查:" + ";".join(f"{i.get('where', '')} {i['problem'][:40]}" for i in high[:3])
                          + "(可照常上傳;內容請截圖給 Claude 看)")
+        if sm.get("mops_failed"):
+            lines.append(f"⚠ {'、'.join(sm['mops_failed'])}重大訊息抓不到,這份的新聞檢查少了這個來源(可照常上傳)")
         from . import llm
         lines.append(f"LLM 今天 ${sm.get('llm_usd', 0):.3f},累計 ${llm.spent():.2f} / 上限 ${llm.TOTAL_CAP}")
         msg = "\n".join(lines)

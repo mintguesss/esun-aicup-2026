@@ -284,13 +284,14 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
     w = {s: n * close[s] / nav for s, n in hold_sym.items()}
     w[rules.CASH] = float(acct["cash"]) / nav
     # 新聞風險
-    heads, detail, flagged, nusage = {}, {}, {}, None
+    heads, detail, flagged, nusage, mops_failed = {}, {}, {}, None, []
     watch = set(state.get("sat", {})) | set(S.pick_score(F, p).loc[d].dropna().nlargest(30).index) | set(hold_sym)
     if fetch_news:
         try:
             items = news.fetch()
             heads = news.by_stock(items, watch)
             detail = news.details(items, news.mops(), watch)
+            mops_failed = list(news.MOPS_FAILED)
         except Exception as e:
             print(f"[warn] 抓新聞失敗:{e}")
         flagged, nusage = news.risk_check(detail, F.names, model)
@@ -365,7 +366,8 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
     o_news = None
     if heads or n_mops:
         o_news = ob([x for x in (s_news, s_mops) if x],
-                    f"近 3 日新聞涵蓋持股與候選股 {len(heads)} 檔、重大訊息 {n_mops} 則;判定有重大利空:"
+                    f"近 3 日新聞涵蓋持股與候選股 {len(heads)} 檔、重大訊息 {n_mops} 則"
+                    + (f"({'、'.join(mops_failed)}重大訊息今日無法取得,未納入)" if mops_failed else "") + ";判定有重大利空:"
                     + ("、".join(f"{name.get(s, s)} {code(s)}({flagged[s][:40]})" for s in flagged) if flagged else "無"),
                     {"stocks_with_news": len(heads), "mops_count": n_mops, "flagged_count": len(flagged)}, "news")
     stock_obs = {}
@@ -537,7 +539,7 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
                "missing_px": missing_px, "new_state": new_state, "lots": lots, "close": close,
                "review": issues, "llm_usd": round(sum(u["usd"] for u in calls), 5),
                "headlines": {s: h[:5] for s, h in heads.items() if lots.get(s)},
-               "n_mops": n_mops, "team_id": dp["team_id"], "datapack_as_of": dp.get("as_of_date")}
+               "n_mops": n_mops, "mops_failed": mops_failed, "team_id": dp["team_id"], "datapack_as_of": dp.get("as_of_date")}
     return plan_doc, summary
 
 
@@ -711,8 +713,8 @@ def main(argv=None):
         except Exception as e:
             print(f"[warn] 月營收更新失敗,用上次的資料:{e}")
     prices, uni = P.load(), universe.load()
-    if dp.get("as_of_date"):
-        fill_official_bars(prices, dp["as_of_date"])
+    if dp.get("as_of_date") and fill_official_bars(prices, dp["as_of_date"]):
+        pd.to_pickle(prices, P.FILE)              # 之後的靜態報表等也要讀到補上的日K
     doc, sm = build(dp, prices, uni, S.AGGRESSIVE, state, model, fetch_news="--no-news" not in args)
     errs, _ = check(doc, dp)
     perrs, w = post_trade_check(doc, dp, {code(s): v for s, v in sm["close"].items()}, {r["symbol"] for r in uni})
@@ -748,7 +750,7 @@ def main(argv=None):
         print(f"今天 LLM 花費 ${sm['llm_usd']}")
     # 當天摘要(儀表板用)+ 更新儀表板
     keep = ("trade_date", "as_of", "nav", "orders", "holdings_after", "cash_after", "flow", "bear", "rebalance",
-            "flagged", "changes", "review", "llm_usd", "headlines", "n_mops", "team_id", "datapack_as_of", "lots", "close")
+            "flagged", "changes", "review", "llm_usd", "headlines", "n_mops", "mops_failed", "team_id", "datapack_as_of", "lots", "close")
     run = {k: sm[k] for k in keep if k in sm}
     run.update({"file": f.name, "generated_at": now(), "sat": sm["new_state"]["sat"],
                 "active_share_min": list(sm.get("active_share_min") or [])})
