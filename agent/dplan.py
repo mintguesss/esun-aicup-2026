@@ -496,10 +496,10 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
     regime = "risk_off" if bear else ("neutral" if i1 <= -0.02 else "risk_on")
     stance = "defensive" if bear else "aggressive"
     mv_logic = (f"0050 相對 200 日均線 {idx.iloc[-1] / ma200 - 1:+.1%}、距 60 日高點 {idx.iloc[-1] / hi60 - 1:+.1%}(O1)。"
-                + ("已觸發本 ETF 的修正期條件(跌破 200 日線或距 60 日高點跌逾 10%),動能持股合計降至約 "
-                   f"{p.sat_w_bear:.0%},其餘保留現金。" if bear else
-                   f"未觸發修正期條件,維持動能持股合計約 {p.sat_w:.0%} 的積極配置。")
-                + (f"今日為每 5 個交易日一次的完整調整日。" if rebalance else "今日非調整日,只處理停損與超標。")
+                + ("已觸發本 ETF 的修正期條件(跌破 200 日線或距 60 日高點跌逾 10%)," if bear else "未觸發修正期條件,")
+                + ((f"動能持股合計降至約 {p.sat_w_bear:.0%},其餘保留現金。" if bear else
+                    f"維持動能持股合計約 {p.sat_w:.0%} 的積極配置。") + "今日為每 5 個交易日一次的完整調整日。"
+                   if rebalance else "持股比例只在完整調整日調整。今日非調整日,不因此加減碼,只處理停損與超標。")
                 + f"委託後預估現金比 {cash_ratio:.2%}、淨買超 {flow:+.2%} NAV。")
     mv_counter = None
     if not bear and i1 <= -0.02:
