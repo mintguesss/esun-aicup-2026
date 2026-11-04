@@ -76,7 +76,9 @@ def mops_web(days=2):
     """備援:公開資訊觀測站網頁版的上市重大訊息(今天和昨天),格式和 mops() 相同。"""
     from datetime import date, timedelta
     out = []
-    row = re.compile(r"name='h01' value='([^']*)'.*?name='h02' value='(\d{8})'.*?name='h04' value='([^']*)'.*?name='h08' value='([^']*)'", re.S)
+    # 每一列的欄位名稱帶列號:第 i 列是 h{i}1 代號、h{i}2 日期、h{i}4 主旨、h{i}8 說明
+    row = re.compile(r"name='h(?P<i>\d+)1' value='([^']*)'.*?name='h(?P=i)2' value='(\d{8})'.*?"
+                     r"name='h(?P=i)4' value='([^']*)'.*?name='h(?P=i)8' value='([^']*)'", re.S)
     for k in range(days):
         d = date.today() - timedelta(days=k)
         body = urllib.parse.urlencode({"encodeURIComponent": 1, "step": 1, "step00": 0, "firstin": 1, "off": 1, "TYPEK": "sii",
@@ -84,7 +86,7 @@ def mops_web(days=2):
         req = urllib.request.Request(MOPS_WEB, body, {"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=60) as r:
             page = r.read().decode("utf-8", "replace")
-        for c, day, subj, text in row.findall(page):
+        for _, c, day, subj, text in row.findall(page):
             out.append({"date": f"{day[:4]}-{day[4:6]}-{day[6:]}", "code": c.strip(), "subject": _clean(subj, 120), "text": _clean(text, 200)})
         time.sleep(1)
     if not out:
