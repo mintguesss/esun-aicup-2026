@@ -399,6 +399,46 @@
    "input_tokens": 7953,
    "output_tokens": 2410,
    "usd": 0.002
+  },
+  {
+   "ts": "2026-11-04T01:48:29",
+   "purpose": "ping",
+   "model": "local:qwen3:14b",
+   "input_tokens": 48,
+   "output_tokens": 7,
+   "usd": 0.0
+  },
+  {
+   "ts": "2026-11-04T02:03:55",
+   "purpose": "narrate",
+   "model": "local:qwen3:14b",
+   "input_tokens": 7479,
+   "output_tokens": 3079,
+   "usd": 0.0
+  },
+  {
+   "ts": "2026-11-05T01:12:44",
+   "purpose": "news",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 5474,
+   "output_tokens": 202,
+   "usd": 0.000648
+  },
+  {
+   "ts": "2026-11-05T01:13:08",
+   "purpose": "narrate",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 8543,
+   "output_tokens": 6320,
+   "usd": 0.004014
+  },
+  {
+   "ts": "2026-11-05T01:13:18",
+   "purpose": "review",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 8195,
+   "output_tokens": 1796,
+   "usd": 0.001718
   }
  ],
  "alerted": []

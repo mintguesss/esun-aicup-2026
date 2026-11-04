@@ -10,19 +10,8 @@
  "rebalance": false,
  "flagged": {},
  "changes": {},
- "review": [
-  {
-   "severity": "high",
-   "where": "I3",
-   "problem": "推論稱微星「尚未明確跌破」50日線,但事實 O7 明載相對 50 日均線 -0.5% 且標註「跌破 50 日線」,推論與事實矛盾。"
-  },
-  {
-   "severity": "low",
-   "where": "market_view",
-   "problem": "logic 寫「依策略降低持股、提高現金」,但非調整日不執行修正期降倉,且 orders 為空、decisions 為空,文字描述與當日委託方向不一致。"
-  }
- ],
- "llm_usd": 0.00596,
+ "review": [],
+ "llm_usd": 0,
  "headlines": {
   "1802.TW": [
    "11-03 13:20 〈焦點股〉台玻前3季獲利亮眼、啟動73億元擴產 一度亮燈漲停",
@@ -207,7 +196,7 @@
   "3718.TWO": 48.85
  },
  "file": "D-Plan_TEAM_11886_2026-11-04.json",
- "generated_at": "2026-11-03T19:06:36+08:00",
+ "generated_at": "2026-11-03T19:39:42+08:00",
  "sat": {
   "3653.TW": {
    "entry": 6070.0,
