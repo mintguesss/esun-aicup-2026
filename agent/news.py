@@ -15,12 +15,14 @@ import json
 import re
 import sys
 import time
+import urllib.parse
 import urllib.request
 
 URL = "https://api.cnyes.com/media/api/v1/newslist/category/tw_stock?limit=30&page={}"
 MOPS_TW = "https://openapi.twse.com.tw/v1/opendata/t187ap04_L"
 MOPS_OT = "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap04_O"
-MOPS_FAILED = []          # 最近一次 mops() 沒抓到的來源(上市/上櫃),D-Plan 要照實寫出
+MOPS_WEB = "https://mopsov.twse.com.tw/mops/web/ajax_t05st02"
+MOPS_FAILED = []        # 最近一次 mops() 沒抓到的來源(上市/上櫃),D-Plan 要照實寫出
 
 SYSTEM = """你是投資組合的風險檢查員。輸入是幾檔台股最近幾天的新聞(標題與內文摘錄)和公開資訊觀測站的重大訊息。
 只找「重大利空」:掏空/舞弊/檢調搜索、財報大幅虧損或大幅下修財測、主要客戶流失、停工/重大事故、被處置或可能下市、
@@ -70,6 +72,26 @@ def _roc(s):
     return f"{int(s[:-4]) + 1911}-{s[-4:-2]}-{s[-2:]}" if len(s) >= 7 else s
 
 
+def mops_web(days=2):
+    """備援:公開資訊觀測站網頁版的上市重大訊息(今天和昨天),格式和 mops() 相同。"""
+    from datetime import date, timedelta
+    out = []
+    row = re.compile(r"name='h01' value='([^']*)'.*?name='h02' value='(\d{8})'.*?name='h04' value='([^']*)'.*?name='h08' value='([^']*)'", re.S)
+    for k in range(days):
+        d = date.today() - timedelta(days=k)
+        body = urllib.parse.urlencode({"encodeURIComponent": 1, "step": 1, "step00": 0, "firstin": 1, "off": 1, "TYPEK": "sii",
+                                       "year": d.year - 1911, "month": f"{d.month:02d}", "day": f"{d.day:02d}"}).encode()
+        req = urllib.request.Request(MOPS_WEB, body, {"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            page = r.read().decode("utf-8", "replace")
+        for c, day, subj, text in row.findall(page):
+            out.append({"date": f"{day[:4]}-{day[4:6]}-{day[6:]}", "code": c.strip(), "subject": _clean(subj, 120), "text": _clean(text, 200)})
+        time.sleep(1)
+    if not out:
+        raise ValueError("網頁版沒有解析到任何重大訊息")
+    return out
+
+
 def mops():
     """公開資訊觀測站每日重大訊息(上市 + 上櫃):[{date, code, subject, text}]。"""
     out = []
@@ -81,8 +103,15 @@ def mops():
                 out.append({"date": _roc(r.get("發言日期", "")), "code": str(r.get(ck, "")).strip(),
                             "subject": _clean(subj, 120), "text": _clean(r.get("說明"), 200)})
         except Exception as e:
-            MOPS_FAILED.append("上市" if url == MOPS_TW else "上櫃")
             print(f"[warn] 重大訊息抓取失敗({url.split('/')[-1]}):{type(e).__name__}")
+            if url == MOPS_TW:
+                try:
+                    out += mops_web()
+                    print("上市重大訊息改用公開資訊觀測站網頁版")
+                    continue
+                except Exception as e2:
+                    print(f"[warn] 網頁版重大訊息也失敗:{type(e2).__name__}")
+            MOPS_FAILED.append("上市" if url == MOPS_TW else "上櫃")
     return out
 
 

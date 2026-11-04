@@ -12,7 +12,7 @@ from datetime import date
 from .paths import ROOT
 
 OUT = ROOT / "docs" / "weekly"
-MODEL = "sonnet"
+MODEL = "haiku"
 
 SYSTEM = """你是台股主動型 ETF「主動台股成長動能」的基金經理人,要寫給投資人看的每週報告(繁體中文,600~900 字,Markdown)。
 只能使用輸入的數據,不可編造任何數字、新聞或事件;數字照抄。

@@ -37,7 +37,7 @@ TWSE_DAILY = "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"
 TPEX_DAILY = "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes"
 NEWS_URL = "https://api.cnyes.com/media/api/v1/newslist/category/tw_stock"
 FLOW_TOL = 0.015
-NARRATE_REBALANCE_MODEL = "sonnet"   # 完整調整日改寫推論用的模型(每 5 個交易日一次)       # 官方 hold 容差 2% NAV,我們只在 1.5% 內宣告 hold
+NARRATE_REBALANCE_MODEL = "haiku"    # 完整調整日改寫推論用的模型(省額度,和平常日相同)       # 官方 hold 容差 2% NAV,我們只在 1.5% 內宣告 hold
 
 
 def now():
