@@ -181,6 +181,26 @@ def official_closes(day=None):
     return out
 
 
+def sync_entries(state, dp, vwap=None):
+    """把前幾天新進主力的進場價改成實際成交價(和回測一致);訊號日收盤和成交均價可能差很多,會誤觸停損。
+    state["sat"] 裡有 fill_date 的是還沒校正的;資料包結算日到了 fill_date 才查得到均價,查不到就下次再試。"""
+    as_of = dp.get("as_of_date")
+    todo = {s: v for s, v in state.get("sat", {}).items() if v.get("fill_date") and as_of and v["fill_date"] <= as_of}
+    px = {}
+    for day in {v["fill_date"] for v in todo.values()}:
+        if vwap is None:
+            from .rehearsal import official_vwap as vwap
+        px[day] = vwap(day)
+    for s, v in todo.items():
+        p = px[v["fill_date"]].get(s.split(".")[0])
+        if p:
+            v["entry"] = float(p)
+            del v["fill_date"]
+        else:
+            print(f"[warn] 查不到 {s} 在 {v['fill_date']} 的成交均價,進場價暫用訊號日收盤")
+    return state
+
+
 def code_version():
     """當天程式碼(含參數)的 sha256 前 12 碼;同時把程式碼打包留存到 archive/(資格審查要能拿出這一版)。"""
     import zipfile
@@ -395,6 +415,10 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
             txt += f";選股分數({S.describe(p)})排名 {int(rank[s])}/{len(sc)}(可投資的非金融股)"
         else:
             txt += ";不在選股排名內(跌破 50 日線、資料不足一年或屬金融股)"
+        entry = state.get("sat", {}).get(s, {}).get("entry")
+        if entry:
+            vals["entry_price"], vals["vs_entry_pct"] = entry, (close[s] / entry - 1) * 100
+            txt += f";進場價 {entry:.2f},相對進場價 {close[s] / entry - 1:+.1%}"
         if s in hold_sym:
             vals["shares_held"], vals["weight_pct"] = hold_sym[s], w[s] * 100
             txt += f";持有 {hold_sym[s]:,} 股(權重 {w[s]:.2%})"
@@ -420,6 +444,11 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
     if len(obs) + len(plan) > 100 or len(plan) > 60:
         raise RuntimeError(f"檔數太多({len(plan)}),超過 D-Plan 上限")
     left_days = 5 - n_days % 5
+    # 平常日的停損:賣出款會讓現金超過上限,rules.fix 會按比例買回現有持股、不足 20 檔時補進小部位
+    stopped = [s for s, y in changes.items() if str(y).startswith("停損")]
+    stop_names = "、".join(name.get(s, s) for s in stopped)
+    buyback = (f"今日{stop_names}停損賣出後現金會超過上限,依規則把多的現金按比例買回現有持股"
+               if stopped and not rebalance else "")
     def role(s):
         if s in sat_now:
             return "sat"
@@ -446,7 +475,8 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
                      + (f"相對進場價 {gain:+.1%}、" if gain is not None else "")
                      + f"未觸及停損,權重未超標;目前{rk}、相對 {p.trail_ma} 日均線 {cv.get('vs_ma50_pct', 0):+.1f}%,"
                      f"排名與均線出場條件於下次調整日重新檢查"
-                     + (f";{why}" if why else "") + (f" → 調整至約 {nw:.1%}" if action else " → 維持部位"))
+                     + (f";{why}" if why else "") + (f";{buyback}" if buyback and action == "ADD" else "")
+                     + (f" → 調整至約 {nw:.1%}" if action else " → 維持部位"))
         elif r == "sat":
             logic = (f"{name.get(s, s)} 選股分數排名第 {int(rank.get(s, 0)) if s in rank else '—'} 名,仍在前 {p.sat_keep_rank} 名內、"
                      f"收盤高於 {p.trail_ma} 日均線、未觸及 {-p.stop:.0%} 停損,符合續抱條件"
@@ -456,10 +486,18 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
             # 平常日排名會變動,補足檔可能暫時排進前 n_sat 名;主力名單只在調整日更新
             pos = (f"雖已排進前 {p.n_sat} 名,但主力名單只在調整日更新,目前仍是補足部位"
                    if s in rank and rank[s] <= p.n_sat and not rebalance else f"不屬主力前 {p.n_sat} 名")
-            logic = (f"{name.get(s, s)} {rk},{pos};依本 ETF 規則以小部位(約 {nw:.2%})補足持股至 20 檔"
+            because = ""
+            if buyback and action == "BUY":
+                because = f"今日{stop_names}停損賣出後持股不足 20 檔;"
+            elif buyback and action == "ADD":
+                because = f"{buyback},小部位一併放大;"
+            logic = (f"{name.get(s, s)} {rk},{pos};{because}依本 ETF 規則以小部位(約 {nw:.2%})補足持股至 20 檔"
                      f"(比賽下限),不承擔主要報酬來源,不適用主力的排名與均線出場條件,"
                      + ("於本次調整日依排名重新挑選" if rebalance else f"於下次調整日({left_days} 個交易日後)依排名重新挑選")
                      + (f" → 調整至約 {nw:.2%}" if action else " → 維持部位"))
+        elif s in stopped:
+            logic = (f"{name.get(s, s)} 進場價 {cv['entry_price']:.2f}、收盤 {close[s]},相對進場價 {cv['vs_entry_pct']:+.1f}%,"
+                     f"已達本 ETF {-p.stop:.0%} 停損;停損每天檢查,平常日也執行 → 出清")
         else:
             logic = (f"{name.get(s, s)} 觸發出場條件:{why or '已不在動能名單與補足名單內'};"
                      f"依本 ETF 規則(跌破 {p.trail_ma} 日線、排名掉出前 {p.sat_keep_rank} 或跌 {-p.stop:.0%} 停損即出場)→ 出清")
@@ -468,7 +506,7 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
             counter = f"近 20 日已上漲 {cv['chg20_pct']:.1f}%,短線波動風險偏高;以 {p.stop:.0%} 停損與 50 日線出場控管"
         elif r == "exit" and cv.get("ret126_pct", 0) > 30:
             counter = f"半年報酬仍有 {cv['ret126_pct']:.1f}%,出場後若反彈將錯過;依紀律執行"
-        if bear and r == "sat":
+        if bear and r == "sat" and rebalance:
             counter = (counter + ";" if counter else "") + "市場處於修正期,衛星部位已依規則降低"
         infs.append({"inf_id": f"I{len(infs) + 1}", "premise_refs": refs, "logic": logic[:1000],
                      "conclusion": {"BUY": "新建倉", "ADD": "加碼", "TRIM": "減碼", "SELL_ALL": "出清", None: "續抱"}[action]
@@ -501,7 +539,8 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
                 + ("已觸發本 ETF 的修正期條件(跌破 200 日線或距 60 日高點跌逾 10%)," if bear else "未觸發修正期條件,")
                 + ((f"動能持股合計降至約 {p.sat_w_bear:.0%},其餘保留現金。" if bear else
                     f"維持動能持股合計約 {p.sat_w:.0%} 的積極配置。") + "今日為每 5 個交易日一次的完整調整日。"
-                   if rebalance else "持股比例只在完整調整日調整。今日非調整日,不因此加減碼,只處理停損與超標。")
+                   if rebalance else "持股比例只在完整調整日調整。今日非調整日,不因此加減碼,只處理停損與超標。"
+                   + (f"{buyback},不足 20 檔的部分補進小部位。" if buyback else ""))
                 + f"委託後預估現金比 {cash_ratio:.2%}、淨買超 {flow:+.2%} NAV。")
     mv_counter = None
     if not bear and i1 <= -0.02:
@@ -705,6 +744,10 @@ def main(argv=None):
     dp = load_datapack(args[0])
     model = args[args.index("--llm") + 1] if "--llm" in args else None
     state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {"sat": {}, "history": []}
+    # 同一天重做:從這天第一次產生「之前」的主力名單算起,否則上次判定停損的股票會被當成補足部位
+    if state.get("before", {}).get("trade_date") == dp["trade_date"]:
+        state["sat"] = state["before"]["sat"]
+    sync_entries(state, dp)
     if "--no-fetch" not in args:
         P.main()
         try:
@@ -758,6 +801,10 @@ def main(argv=None):
     if "--commit" in args:
         if state.get("history") and state["history"][-1]["trade_date"] == dp["trade_date"]:
             state["history"].pop()
+        state["before"] = {"trade_date": dp["trade_date"], "sat": state.get("sat", {})}
+        for s, v in sm["new_state"]["sat"].items():
+            if s not in state["before"]["sat"]:
+                v["fill_date"] = dp["trade_date"]         # 成交後的下一次用實際均價校正(sync_entries)
         state["sat"] = sm["new_state"]["sat"]
         state.setdefault("history", []).append({"trade_date": dp["trade_date"], "nav": sm["nav"],
                                                 "orders": sm["orders"], "file": f.name})

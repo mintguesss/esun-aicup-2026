@@ -111,3 +111,19 @@ def test_env_file_loader(tmp_path, monkeypatch):
     assert os.environ["AICUP_TEST_A"] == "abc" and os.environ["AICUP_TEST_B"] == "q v"
     assert os.environ["AICUP_TEST_KEEP"] == "old" and "AICUP_TEST_EMPTY" not in os.environ
     monkeypatch.delenv("AICUP_TEST_A"); monkeypatch.delenv("AICUP_TEST_B")
+
+
+def test_sync_entries_uses_fill_price_only_after_settlement():
+    state = {"sat": {"3711.TW": {"entry": 674.0, "fill_date": "2026-11-03"},
+                     "1815.TWO": {"entry": 139.0, "fill_date": "2026-11-06"},
+                     "2603.TW": {"entry": 259.6}}}
+    dplan.sync_entries(state, {"as_of_date": "2026-11-05"}, vwap=lambda day: {"3711": 631.47})
+    assert state["sat"]["3711.TW"] == {"entry": 631.47}             # 校正完就不再查
+    assert state["sat"]["1815.TWO"]["fill_date"] == "2026-11-06"     # 還沒成交:不動
+    assert state["sat"]["2603.TW"] == {"entry": 259.6}
+
+
+def test_sync_entries_keeps_pending_when_vwap_missing():
+    state = {"sat": {"3711.TW": {"entry": 674.0, "fill_date": "2026-11-03"}}}
+    dplan.sync_entries(state, {"as_of_date": "2026-11-05"}, vwap=lambda day: {})
+    assert state["sat"]["3711.TW"] == {"entry": 674.0, "fill_date": "2026-11-03"}

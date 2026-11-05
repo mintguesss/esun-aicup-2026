@@ -40,7 +40,8 @@ def official_vwap(day):
     try:
         rows = list(csv.reader(io.StringIO(dplan._get_text(dplan.TWSE_DAY.format(d.strftime("%Y%m%d"))))))
         for r in rows[1:]:
-            if len(r) >= 5:
+            # 這個 API 不管 date 參數都回最新一天,要自己核對日期
+            if len(r) >= 5 and dplan._roc(r[0]) == str(d.date()):
                 sh, amt = dplan._px(r[3]), dplan._px(r[4])
                 if sh and amt:
                     out[r[1].strip()] = amt / sh
