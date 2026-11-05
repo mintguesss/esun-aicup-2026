@@ -439,6 +439,102 @@
    "input_tokens": 8195,
    "output_tokens": 1796,
    "usd": 0.001718
+  },
+  {
+   "ts": "2026-11-05T01:29:15",
+   "purpose": "narrate",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 8552,
+   "output_tokens": 5428,
+   "usd": 0.003569
+  },
+  {
+   "ts": "2026-11-05T01:29:26",
+   "purpose": "review",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 8393,
+   "output_tokens": 2181,
+   "usd": 0.00193
+  },
+  {
+   "ts": "2026-11-05T01:31:37",
+   "purpose": "news",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 2584,
+   "output_tokens": 125,
+   "usd": 0.000321
+  },
+  {
+   "ts": "2026-11-05T01:32:06",
+   "purpose": "narrate",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 8602,
+   "output_tokens": 7584,
+   "usd": 0.004652
+  },
+  {
+   "ts": "2026-11-05T01:32:16",
+   "purpose": "review",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 7877,
+   "output_tokens": 1659,
+   "usd": 0.001617
+  },
+  {
+   "ts": "2026-11-05T01:38:53",
+   "purpose": "news",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 2584,
+   "output_tokens": 137,
+   "usd": 0.000327
+  },
+  {
+   "ts": "2026-11-05T01:39:23",
+   "purpose": "narrate",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 8705,
+   "output_tokens": 7558,
+   "usd": 0.004649
+  },
+  {
+   "ts": "2026-11-05T01:39:31",
+   "purpose": "review",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 8278,
+   "output_tokens": 1635,
+   "usd": 0.001645
+  },
+  {
+   "ts": "2026-11-05T02:58:41",
+   "purpose": "news",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 7780,
+   "output_tokens": 289,
+   "usd": 0.000923
+  },
+  {
+   "ts": "2026-11-05T21:17:08",
+   "purpose": "news",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 11038,
+   "output_tokens": 352,
+   "usd": 0.00128
+  },
+  {
+   "ts": "2026-11-05T21:17:40",
+   "purpose": "narrate",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 9701,
+   "output_tokens": 8092,
+   "usd": 0.005016
+  },
+  {
+   "ts": "2026-11-05T21:17:58",
+   "purpose": "review",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 11115,
+   "output_tokens": 3556,
+   "usd": 0.00289
   }
  ],
  "alerted": []
