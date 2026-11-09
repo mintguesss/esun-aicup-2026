@@ -491,13 +491,21 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
                 because = f"今日{stop_names}停損賣出後持股不足 20 檔;"
             elif buyback and action == "ADD":
                 because = f"{buyback},小部位一併放大;"
+            # fill_order:先照動能排名挑,排名內的不夠才依市值由大到小補(照實寫出這檔是哪一種)
+            how = ("動能排名內的合格股不足,依規則改依市值由大到小補足" if s not in rank
+                   else "依動能排名挑選")
             logic = (f"{name.get(s, s)} {rk},{pos};{because}依本 ETF 規則以小部位(約 {nw:.2%})補足持股至 20 檔"
                      f"(比賽下限),不承擔主要報酬來源,不適用主力的排名與均線出場條件,"
-                     + ("於本次調整日依排名重新挑選" if rebalance else f"於下次調整日({left_days} 個交易日後)依排名重新挑選")
+                     + (f"本次調整日重新挑選補足部位:{how}" if rebalance
+                        else f"於下次調整日({left_days} 個交易日後)重新挑選")
                      + (f" → 調整至約 {nw:.2%}" if action else " → 維持部位"))
         elif s in stopped:
             logic = (f"{name.get(s, s)} 進場價 {cv['entry_price']:.2f}、收盤 {close[s]},相對進場價 {cv['vs_entry_pct']:+.1f}%,"
                      f"已達本 ETF {-p.stop:.0%} 停損;停損每天檢查,平常日也執行 → 出清")
+        elif rebalance and not why and s not in state.get("sat", {}):
+            # 原本是補足小部位:不適用主力的出場條件,只是調整日重新挑選時沒有再入選
+            logic = (f"{name.get(s, s)} 原為補足 20 檔的小部位(權重 {cv.get('weight_pct', 0):.2f}%),不適用主力的排名與均線出場條件;"
+                     f"本次完整調整日重新挑選補足部位(先依動能排名、不足再依市值),{name.get(s, s)} 未再入選 → 出清")
         else:
             logic = (f"{name.get(s, s)} 觸發出場條件:{why or '已不在動能名單與補足名單內'};"
                      f"依本 ETF 規則(跌破 {p.trail_ma} 日線、排名掉出前 {p.sat_keep_rank} 或跌 {-p.stop:.0%} 停損即出場)→ 出清")
