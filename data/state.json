@@ -138,10 +138,16 @@
    "nav": 912189793.28,
    "orders": 0,
    "file": "D-Plan_TEAM_11886_2026-11-11.json"
+  },
+  {
+   "trade_date": "2026-11-12",
+   "nav": 939740343.28,
+   "orders": 0,
+   "file": "D-Plan_TEAM_11886_2026-11-12.json"
   }
  ],
  "before": {
-  "trade_date": "2026-11-11",
+  "trade_date": "2026-11-12",
   "sat": {
    "1815.TWO": {
     "entry": 133.894,
