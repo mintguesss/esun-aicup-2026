@@ -807,6 +807,14 @@
    "input_tokens": 11787,
    "output_tokens": 3208,
    "usd": 0.002783
+  },
+  {
+   "ts": "2026-11-17T05:34:23",
+   "purpose": "weekly",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 7772,
+   "output_tokens": 5071,
+   "usd": 0.003313
   }
  ],
  "alerted": []
