@@ -93,7 +93,13 @@ def build(prices, uni, trail_ma=50):
     V = V.where(~gap, 0.0)
     # 推估歷史市值:現在市值 × 還原價變化(假設股數不變;有增資/減資的會有誤差)
     now_cap = pd.Series({r["symbol"]: r["cap"] for r in uni})[syms]
-    cap = C / C.ffill().iloc[-1] * now_cap
+    # universe.json 的市值是抓取日(asof)前一個交易日的收盤 × 股數;要以那天的價格為基準換算,
+    # 不能用最新收盤當基準(否則最新一天的市值永遠停在抓取當時,大跌的股票市值會被高估)
+    from . import universe as U
+    Cf = C.ffill()
+    ref = Cf.loc[:pd.Timestamp(U.asof()) - pd.Timedelta(days=1)] if U.asof() else Cf.iloc[:0]
+    base = ref.iloc[-1] if len(ref) else Cf.iloc[-1]
+    cap = C / base * now_cap
     # 動能:半年報酬 + 收盤距 52 週高點,兩者取每天的百分位排名平均
     r126 = C / C.shift(126) - 1
     near = C / H.rolling(252, min_periods=200).max()

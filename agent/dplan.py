@@ -478,14 +478,26 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
                      + (f";{why}" if why else "") + (f";{buyback}" if buyback and action == "ADD" else "")
                      + (f" → 調整至約 {nw:.1%}" if action else " → 維持部位"))
         elif r == "sat":
+            # 調整日:主力名單內的持股一律調回等權重(低於目標加碼、因上漲超過目標減碼),不是因為修正期再降持股
+            cw = cv.get("weight_pct", 0)
+            eq = (f";完整調整日依規則把主力各檔調回等權重約 {nw:.1%}"
+                  + (f"(修正期主力合計約 {p.sat_w_bear:.0%})" if bear else "")
+                  + f",目前權重 {cw:.2f}%" + ("低於目標 → 加碼" if action == "ADD" else "高於目標 → 減碼" if action == "TRIM" else "")
+                  if action in ("ADD", "TRIM") else "")
             logic = (f"{name.get(s, s)} 選股分數排名第 {int(rank.get(s, 0)) if s in rank else '—'} 名,仍在前 {p.sat_keep_rank} 名內、"
                      f"收盤高於 {p.trail_ma} 日均線、未觸及 {-p.stop:.0%} 停損,符合續抱條件"
-                     + (f";{why}" if why else "") + (f" → 調整至約 {nw:.1%}" if action else " → 維持部位"))
+                     + (f";{why}" if why else "") + eq + (f" → 調整至約 {nw:.1%}" if action else " → 維持部位"))
         elif r == "fill":
             rk = f"選股分數排名第 {int(rank[s])} 名" if s in rank else "目前不在選股排名內"
             # 平常日排名會變動,補足檔可能暫時排進前 n_sat 名;主力名單只在調整日更新
-            pos = (f"雖已排進前 {p.n_sat} 名,但主力名單只在調整日更新,目前仍是補足部位"
-                   if s in rank and rank[s] <= p.n_sat and not rebalance else f"不屬主力前 {p.n_sat} 名")
+            if s in rank and rank[s] <= p.n_sat and not rebalance:
+                pos = f"雖已排進前 {p.n_sat} 名,但主力名單只在調整日更新,目前仍是補足部位"
+            elif s in rank and rank[s] <= p.n_sat:
+                # 排名仍在前 sat_keep_rank 名內的舊主力續留,佔掉名額;剩下的名額給排名更前的新進股
+                pos = (f"雖排進前 {p.n_sat} 名,但主力 {p.n_sat} 個名額已由排名仍在前 {p.sat_keep_rank} 名內續留的持股"
+                       f"與排名更前的新進股填滿,未取得主力名額")
+            else:
+                pos = f"不屬主力前 {p.n_sat} 名"
             because = ""
             if buyback and action == "BUY":
                 because = f"今日{stop_names}停損賣出後持股不足 20 檔;"
@@ -545,7 +557,10 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
     stance = "defensive" if bear else "aggressive"
     mv_logic = (f"0050 相對 200 日均線 {idx.iloc[-1] / ma200 - 1:+.1%}、距 60 日高點 {idx.iloc[-1] / hi60 - 1:+.1%}(O1)。"
                 + ("已觸發本 ETF 的修正期條件(跌破 200 日線或距 60 日高點跌逾 10%)," if bear else "未觸發修正期條件,")
-                + ((f"動能持股合計降至約 {p.sat_w_bear:.0%},其餘保留現金。" if bear else
+                + ((f"修正期動能持股合計上限約 {p.sat_w_bear:.0%},其餘保留現金"
+                    + (f"(前日現金比 {float(acct['cash']) / nav:.2%},本次{'再降低持股' if flow < -FLOW_TOL else '維持同一持股水準'};"
+                       f"主力各檔調回等權重,出場股的資金換到新進主力)。")
+                    if bear else
                     f"維持動能持股合計約 {p.sat_w:.0%} 的積極配置。") + "今日為每 5 個交易日一次的完整調整日。"
                    if rebalance else "持股比例只在完整調整日調整。今日非調整日,不因此加減碼,只處理停損與超標。"
                    + (f"{buyback},不足 20 檔的部分補進小部位。" if buyback else ""))

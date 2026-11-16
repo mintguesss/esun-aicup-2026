@@ -109,6 +109,14 @@ def load():
     return json.loads(FILE.read_text(encoding="utf-8"))["stocks"]
 
 
+def asof():
+    """data/universe.json 的市值是哪一天抓的(市值用的是這天之前最後一個收盤價)。"""
+    try:
+        return json.loads(FILE.read_text(encoding="utf-8")).get("asof")
+    except Exception:
+        return None
+
+
 def symbols():
     return [r["symbol"] for r in load()]
 
