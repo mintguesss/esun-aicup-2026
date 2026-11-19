@@ -471,7 +471,7 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
             rk = f"選股分數排名第 {int(rank[s])} 名" if s in rank else "目前不在選股排名內"
             gain = close[s] / sat_now[s]["entry"] - 1 if sat_now[s].get("entry") else None
             logic = (f"今日非調整日(本 ETF 每 5 個交易日完整調整一次,{left_days} 個交易日後),依規則平常日只檢查 "
-                     f"{-p.stop:.0%} 停損與單檔上限;{name.get(s, s)} "
+                     f"{-p.stop:.0%} 停損與單檔上限;{name.get(s, s)} 為主力持股(權重 {cv.get('weight_pct', 0):.2f}%,非補足小部位),"
                      + (f"相對進場價 {gain:+.1%}、" if gain is not None else "")
                      + f"未觸及停損,權重未超標;目前{rk}、相對 {p.trail_ma} 日均線 {cv.get('vs_ma50_pct', 0):+.1f}%,"
                      f"排名與均線出場條件於下次調整日重新檢查"
@@ -503,6 +503,9 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
                 because = f"今日{stop_names}停損賣出後持股不足 20 檔;"
             elif buyback and action == "ADD":
                 because = f"{buyback},小部位一併放大;"
+            elif buyback and action is None:
+                because = (f"{buyback},但此檔目前只有 {lots.get(s, 0):,} 張,按比例放大後依官方公式取整仍是原張數,"
+                           f"所以不加碼;")
             # fill_order:先照動能排名挑,排名內的不夠才依市值由大到小補(照實寫出這檔是哪一種)
             how = ("動能排名內的合格股不足,依規則改依市值由大到小補足" if s not in rank
                    else "依動能排名挑選")

@@ -959,6 +959,78 @@
    "input_tokens": 10587,
    "output_tokens": 3431,
    "usd": 0.002774
+  },
+  {
+   "ts": "2026-11-20T06:19:20",
+   "purpose": "news",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 6670,
+   "output_tokens": 504,
+   "usd": 0.000919
+  },
+  {
+   "ts": "2026-11-20T06:19:43",
+   "purpose": "narrate",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 10731,
+   "output_tokens": 6134,
+   "usd": 0.00414
+  },
+  {
+   "ts": "2026-11-20T06:20:08",
+   "purpose": "review",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 10549,
+   "output_tokens": 5358,
+   "usd": 0.003734
+  },
+  {
+   "ts": "2026-11-20T06:21:18",
+   "purpose": "news",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 6670,
+   "output_tokens": 573,
+   "usd": 0.000954
+  },
+  {
+   "ts": "2026-11-20T06:21:55",
+   "purpose": "narrate",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 10804,
+   "output_tokens": 9484,
+   "usd": 0.005822
+  },
+  {
+   "ts": "2026-11-20T06:22:18",
+   "purpose": "review",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 11313,
+   "output_tokens": 4955,
+   "usd": 0.003609
+  },
+  {
+   "ts": "2026-11-20T06:23:36",
+   "purpose": "news",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 6670,
+   "output_tokens": 410,
+   "usd": 0.000872
+  },
+  {
+   "ts": "2026-11-20T06:24:19",
+   "purpose": "narrate",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 11273,
+   "output_tokens": 11261,
+   "usd": 0.006758
+  },
+  {
+   "ts": "2026-11-20T06:24:55",
+   "purpose": "review",
+   "model": "claude-haiku-5-5",
+   "input_tokens": 11760,
+   "output_tokens": 8000,
+   "usd": 0.005176
   }
  ],
  "alerted": []
