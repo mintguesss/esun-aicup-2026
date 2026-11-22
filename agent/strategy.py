@@ -288,7 +288,8 @@ def decide(F, d, state, w, p=DEFAULT, rebalance=True, exclude=None, lim=rules.LI
     回傳 (目標權重或 None = 不用交易, 必須完整執行的股票, 新 state, 說明)。
     完整調整日:重算核心+衛星;平常日:只處理停損和「單檔漲到 trim_at」的減碼。"""
     gap = lim.single_max - p.single_cap
-    fill = fill_order(F, d, p)
+    exclude = exclude or {}
+    fill = [s for s in fill_order(F, d, p) if s not in exclude]   # 新聞重大利空的股票不補進
     if w.get(CASH, 0) > 0.99:                              # 全現金 = 第一天建倉
         p = p.but(cash_min=max(p.cash_min, p.cash_min_first))
     if rebalance or (p.rebal_drop and F.mret.loc[d] <= p.rebal_drop):
@@ -304,6 +305,13 @@ def decide(F, d, state, w, p=DEFAULT, rebalance=True, exclude=None, lim=rules.LI
             tgt[s] = 0.0
             why[s] = f"停損({c[s] / info['entry'] - 1:+.1%})"
             del state["sat"][s]
+    # 新聞重大利空:已持有的出場(含補足小部位;主力有利空時 dplan 會改成完整調整日)
+    for s in exclude:
+        if w.get(s, 0) > 0 and s not in forced:
+            forced.add(s)
+            tgt[s] = 0.0
+            why[s] = "新聞重大利空"
+            state["sat"].pop(s, None)
     for s in list(tgt):
         if s == CASH:
             continue
