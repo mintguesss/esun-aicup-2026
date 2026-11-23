@@ -463,6 +463,16 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
         if s in flagged:
             logic = (f"新聞風險檢查判定 {name.get(s, s)} 有重大利空({flagged[s]}),依本 ETF 規則「新聞出現重大利空的股票"
                      f"不買、已持有的出場」→ {'出清' if action == 'SELL_ALL' else '不新買進'}")
+        elif r == "sat" and str(why).startswith("新進:合格股不足"):
+            # strategy.target 第 4 步:動能合格股不足 n_sat 檔時,空出的主力名額不留現金(現金上限 25%),
+            # 依市值由大到小暫放大型股,下次調整日再換成動能股
+            was = (f"原為權重 {cv.get('weight_pct', 0):.2f}% 的補足小部位;" if lots.get(s, 0) and action == "ADD" else "")
+            logic = (f"{name.get(s, s)} 不在選股排名內(今日動能合格股只有 {len(rank)} 檔,不足主力 {p.n_sat} 個名額);{was}"
+                     f"依本 ETF 規則,完整調整日主力名額若合格股不足,空出的名額不留現金(現金上限 25%),"
+                     f"改依市值由大到小暫放大型股,"
+                     + (f"修正期主力合計約 {p.sat_w_bear:.0%}、各檔等權重," if bear else "主力各檔等權重,")
+                     + f"下次調整日再依動能排名重新挑選;一樣適用 {-p.stop:.0%} 停損"
+                     + f" → {'新建倉' if action == 'BUY' else '調整至'}約 {nw:.1%}")
         elif r == "sat" and action == "BUY":
             logic = (f"{name.get(s, s)} 選股分數排名第 {int(rank.get(s, 0))} 名({S.describe(p)}的綜合排名),"
                      f"收盤在 50 日均線之上,屬非金融股,符合本 ETF「持有選股分數前 {p.n_sat} 名」的進場條件 → 新建倉約 {nw:.1%}")
@@ -498,6 +508,9 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
                        f"與排名更前的新進股填滿,未取得主力名額")
             else:
                 pos = f"不屬主力前 {p.n_sat} 名"
+            if s == rules.TSMC:
+                # strategy._core 把台積電放在核心(本版權重 0),所以不會被挑進主力,也不會暫放進空出的主力名額
+                pos += ";依公開說明書,本 ETF 不以台積電作為主力持股(維持 Active Share),合格股不足時暫放的大型股也不含台積電"
             because = ""
             if buyback and action == "BUY":
                 because = f"今日{stop_names}停損賣出後持股不足 20 檔;"
