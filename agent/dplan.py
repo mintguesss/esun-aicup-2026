@@ -388,7 +388,7 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
         o_news = ob([x for x in (s_news, s_mops) if x],
                     f"近 3 日新聞涵蓋持股與候選股 {len(heads)} 檔、重大訊息 {n_mops} 則"
                     + (f"({'、'.join(mops_failed)}重大訊息今日無法取得,未納入)" if mops_failed else "") + ";判定有重大利空:"
-                    + ("、".join(f"{name.get(s, s)} {code(s)}({flagged[s][:40]})" for s in flagged) if flagged else "無"),
+                    + ("、".join(f"{name.get(s, s)} {code(s)}({flagged[s][:150]})" for s in flagged) if flagged else "無"),
                     {"stocks_with_news": len(heads), "mops_count": n_mops, "flagged_count": len(flagged)}, "news")
     stock_obs = {}
     def stock_ob(s):
@@ -461,7 +461,7 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
         why = changes.get(s, "")
         nw = weight_for(new, close[s], nav) if new else 0.0        # 和 decision 的 target_weight 一致
         if s in flagged:
-            logic = (f"新聞風險檢查判定 {name.get(s, s)} 有重大利空({flagged[s]}),依本 ETF 規則「新聞出現重大利空的股票"
+            logic = (f"新聞風險檢查判定 {name.get(s, s)} 有重大利空({flagged[s][:150]}),依本 ETF 規則「新聞出現重大利空的股票"
                      f"不買、已持有的出場」→ {'出清' if action == 'SELL_ALL' else '不新買進'}")
         elif r == "sat" and str(why).startswith("新進:合格股不足"):
             # strategy.target 第 4 步:動能合格股不足 n_sat 檔時,空出的主力名額不留現金(現金上限 25%),
@@ -472,7 +472,15 @@ def build(dp, prices, uni, p=S.AGGRESSIVE, state=None, model=None, fetch_news=Tr
                      f"改依市值由大到小暫放大型股,"
                      + (f"修正期主力合計約 {p.sat_w_bear:.0%}、各檔等權重," if bear else "主力各檔等權重,")
                      + f"下次調整日再依動能排名重新挑選;一樣適用 {-p.stop:.0%} 停損"
-                     + f" → {'新建倉' if action == 'BUY' else '調整至'}約 {nw:.1%}")
+                     + (f";目前權重 {cv.get('weight_pct', 0):.2f}%,依官方公式取整後張數不變 → 維持部位" if action is None
+                        else f" → {'新建倉' if action == 'BUY' else '調整至'}約 {nw:.1%}"))
+        elif r == "fill" and rebalance and s in state.get("sat", {}):
+            # 原本是主力(含合格股不足時暫放的大型股),本次調整日出場條件成立、也沒再拿到主力名額,降為補足小部位
+            logic = (f"{name.get(s, s)} 原為主力持股(權重 {cv.get('weight_pct', 0):.2f}%),本次完整調整日檢查出場條件:"
+                     f"{why or '已不在主力名單內'};主力 {p.n_sat} 個名額依規則重新分配(先給動能合格股,"
+                     f"今日合格股 {len(rank)} 檔,其餘名額依市值由大到小暫放大型股),{name.get(s, s)} 未再取得主力名額;"
+                     f"依本 ETF 規則改以小部位(約 {nw:.2%})補足持股至 20 檔,不承擔主要報酬來源"
+                     + (f" → 減碼至約 {nw:.2%}" if action else " → 維持部位"))
         elif r == "sat" and action == "BUY":
             logic = (f"{name.get(s, s)} 選股分數排名第 {int(rank.get(s, 0))} 名({S.describe(p)}的綜合排名),"
                      f"收盤在 50 日均線之上,屬非金融股,符合本 ETF「持有選股分數前 {p.n_sat} 名」的進場條件 → 新建倉約 {nw:.1%}")
