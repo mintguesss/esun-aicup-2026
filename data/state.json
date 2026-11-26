@@ -25,43 +25,48 @@
    "day": 2426,
    "kind": "mom"
   },
-  "2454.TW": {
-   "entry": 4050.0,
+  "2603.TW": {
+   "entry": 254.0,
    "day": 2426,
-   "kind": "mom"
+   "kind": "mom",
+   "fill_date": "2026-11-27"
   },
-  "2317.TW": {
-   "entry": 226.49996766012598,
+  "3293.TWO": {
+   "entry": 784.0,
+   "day": 2426,
+   "kind": "mom",
+   "fill_date": "2026-11-27"
+  },
+  "1216.TW": {
+   "entry": 78.5,
+   "day": 2426,
+   "kind": "mom",
+   "fill_date": "2026-11-27"
+  },
+  "2207.TW": {
+   "entry": 531.0,
+   "day": 2426,
+   "kind": "mom",
+   "fill_date": "2026-11-27"
+  },
+  "3227.TWO": {
+   "entry": 188.0,
+   "day": 2426,
+   "kind": "mom",
+   "fill_date": "2026-11-27"
+  },
+  "2454.TW": {
+   "entry": 3705.0,
    "day": 2426,
    "kind": "mom"
   },
   "2308.TW": {
-   "entry": 1085.0,
+   "entry": 1120.0,
    "day": 2426,
    "kind": "mom"
   },
   "3711.TW": {
-   "entry": 530.0,
-   "day": 2426,
-   "kind": "mom"
-  },
-  "1303.TW": {
-   "entry": 249.0,
-   "day": 2426,
-   "kind": "mom"
-  },
-  "2303.TW": {
-   "entry": 97.09998677558777,
-   "day": 2426,
-   "kind": "mom"
-  },
-  "2383.TW": {
-   "entry": 3395.0,
-   "day": 2426,
-   "kind": "mom"
-  },
-  "2382.TW": {
-   "entry": 280.8222438598813,
+   "entry": 511.0,
    "day": 2426,
    "kind": "mom"
   }
@@ -204,10 +209,16 @@
    "nav": 826307099.12,
    "orders": 0,
    "file": "D-Plan_TEAM_11886_2026-11-26.json"
+  },
+  {
+   "trade_date": "2026-11-27",
+   "nav": 852646799.12,
+   "orders": 21,
+   "file": "D-Plan_TEAM_11886_2026-11-27.json"
   }
  ],
  "before": {
-  "trade_date": "2026-11-26",
+  "trade_date": "2026-11-27",
   "sat": {
    "2412.TW": {
     "entry": 158.90323842865166,
