@@ -92,6 +92,7 @@ def test_llm_budget_blocks_when_over_cap(monkeypatch, tmp_path):
     from agent import llm
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
     monkeypatch.setattr(llm, "FILE", tmp_path / "usage.json")
+    monkeypatch.setattr(llm, "local_ok", lambda: False)   # 有本機模型時 call() 會改用它,不會丟例外
     (tmp_path / "usage.json").write_text(json.dumps({"calls": [{"ts": "2026-10-01T00:00:00", "purpose": "x",
                                                      "model": "m", "input_tokens": 0, "output_tokens": 0,
                                                      "usd": llm.TOTAL_CAP}], "alerted": []}), encoding="utf-8")
