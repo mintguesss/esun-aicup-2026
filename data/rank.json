@@ -410,5 +410,25 @@
   "source": "api/ranking",
   "settled": "11/26 18:51",
   "fetched": "11/26 21:50"
+ },
+ {
+  "as_of": "2026-11-27",
+  "rank": 104,
+  "total": 346,
+  "student_rank": 83,
+  "student_total": 269,
+  "cum": -0.151399,
+  "day": -0.004745,
+  "student_top": -0.083902,
+  "top": -0.083902,
+  "median": -0.175946,
+  "student_median": -0.175946,
+  "student_cutoff6": -0.097042,
+  "nav": 848601193.13,
+  "prev_rank": 111,
+  "prev_student_rank": 90,
+  "source": "api/ranking",
+  "settled": "11/27 18:50",
+  "fetched": "11/29"
  }
 ]

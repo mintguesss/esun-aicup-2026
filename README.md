@@ -4,7 +4,11 @@ AI CUP 2026 玉山人工智慧公開挑戰賽「Agent 基金經理人」參賽�
 
 **先讀 [HANDOFF.md](HANDOFF.md)**:規則重點、策略、回測結果、LLM 成本與模型選擇、時程與待確認事項。
 
-目前狀態(2026-10-16):官方規則已套用(官方 150 檔、當日均價成交、D-Plan 格式)。**從 10/19 起每天做什麼看 [docs/行程表.md](docs/行程表.md)**;操作細節看 [docs/每日操作.md](docs/每日操作.md);官方文件在 `official/`。
+**初賽結果(2026-11-27 結束):** 累積 −15.1%,學生組 83 / 269,沒有晉級(門檻 −9.7%)。同期 0050 約 −13.6%,全體中位數 −17.6%。原因分析與改善方向見 [docs/RETROSPECTIVE.md](docs/RETROSPECTIVE.md);每日成績在 `data/daily_results.csv`,用 `python scripts/plot_results.py` 重畫 `docs/img/` 的圖。
+
+![累積報酬](docs/img/cum_return.png)
+
+比賽前的狀態(2026-10-16):官方規則已套用(官方 150 檔、當日均價成交、D-Plan 格式)。**從 10/19 起每天做什麼看 [docs/行程表.md](docs/行程表.md)**;操作細節看 [docs/每日操作.md](docs/每日操作.md);官方文件在 `official/`。
 
 ## 這台電腦出事時:在另一台電腦復原(約 15 分鐘)
 
