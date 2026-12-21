@@ -1,5 +1,5 @@
 # 雲端備案(目前只能手動觸發):比賽沒有 API,上傳 D-Plan 一定要人按,所以不自動排程。
-# 用法見 docs/CLOUD.md;要在 repo 設定 Secrets。
+# 要在 repo 設定 Secrets。
 name: daily
 
 on:

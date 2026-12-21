@@ -1,4 +1,4 @@
-# Re-create all Windows Task Scheduler jobs for the AI CUP agent on this machine.
+﻿# Re-create all Windows Task Scheduler jobs for the AI CUP agent on this machine.
 # Usage (PowerShell, in the project folder):  powershell -ExecutionPolicy Bypass -File scripts\setup_tasks.ps1
 # Safe to run more than once (existing tasks are replaced). Tasks whose dates have passed are skipped.
 
@@ -56,16 +56,6 @@ $i = New-ScheduledTaskTrigger -Daily -At "2026-10-25T19:00:00"
 $i.Repetition = (New-ScheduledTaskTrigger -Once -At "2026-10-25T19:00:00" -RepetitionInterval (New-TimeSpan -Minutes 10) -RepetitionDuration (New-TimeSpan -Hours 13 -Minutes 50)).Repetition
 $i.EndBoundary = "2026-11-28T00:00:00"
 Add-Task "AICUP-inbox" "--inbox" @($i)
-
-# Claude App watchdog: an auto-update can close the app without reopening it, which cuts Remote Control.
-# Every 10 min (and at logon) reopen it if it is not running. Interactive on purpose (it is a desktop app),
-# and not named AICUP-* so run_without_login does not switch it to background logon.
-$wa = New-ScheduledTaskAction -Execute "wscript.exe" -Argument ('//B "' + (Join-Path $root "scripts\claude_watchdog.vbs") + '"')
-$wt1 = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 10)
-$wt2 = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
-$ws = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 2) -MultipleInstances IgnoreNew
-$wp = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
-Register-ScheduledTask -TaskName "Claude-App-watchdog" -Action $wa -Trigger $wt1,$wt2 -Settings $ws -Principal $wp -Force | Out-Null
 
 Get-ScheduledTask -TaskName "AICUP-*" | ForEach-Object {
     "{0,-18} next {1}" -f $_.TaskName, ($_ | Get-ScheduledTaskInfo).NextRunTime

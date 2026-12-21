@@ -27,9 +27,6 @@ AI CUP 2026 玉山人工智慧公開挑戰賽「Agent 基金經理人」參賽�
 | 自動化 | Windows 工作排程、手機推播、即時儀表板(盤中用 5 分鐘 VWAP 估當日成交) | `agent/daily.py`、`agent/live.py`、`scripts/` |
 | 研究 | 10 年回測、比賽導向的報酬分布、參數穩健性、策略搜尋 | `agent/backtest.py`、`agent/tournament.py`、`docs/*.md` |
 
-開發過程的筆記保留在 [HANDOFF.md](HANDOFF.md)、[docs/每日操作.md](docs/每日操作.md)、[docs/行程表.md](docs/行程表.md),
-是比賽期間寫給自己看的,部分步驟(平台上傳、推播頻道)只適用於當時的環境。
-
 **官方文件不在此 repo。** 競賽辦法、D-Plan 規格(schema)、正反例等屬主辦單位,請到 AI CUP 官網取得後放進 `official/`;
 沒有這些檔案時,D-Plan 的 schema 檢核與相關測試會自動略過,其餘功能不受影響。
 
@@ -98,10 +95,8 @@ LLM 是選用的。要用的話,把 Claude API 金鑰填在專案根目錄的 `.
 | `agent/altscores.py` | 營收類、籌碼類選股分數 |
 | `agent/search.py` | 策略搜尋 → `docs/STRATEGY_SEARCH.md` |
 | `scripts/dplan.bat` | 雙擊產生 D-Plan |
-| `docs/每日操作.md` | 比賽期間每天的操作步驟 |
 | `scripts/daily.bat` | 工作排程器呼叫的批次檔 |
 | `docs/ETF投資策略說明文件_草稿.md` | 策略說明文件草稿 |
-| `docs/CLOUD.md` | 排程與雲端備案說明 |
 | `agent/lib/` | 從 stock-watch 複製的資料、指標工具 |
 | `docs/BACKTEST.md` | 穩健版回測結果 |
 | `docs/TOURNAMENT.md` | 各版本一個月報酬分布 |

@@ -14,3 +14,4 @@ data/live/
 data/checklist.json
 data/etf_base.json
 official/
+data/inbox_since*.txt
