@@ -76,14 +76,16 @@ flowchart LR
 
 ## 🖥️ 儀表板
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/dashboard-dark.png"><img src="docs/img/dashboard-light.png" alt="儀表板:累積報酬、名次、資金配置與當天調整"></picture>
+
 <table>
 <tr>
-<th width="66%">電腦版</th>
-<th width="34%">手機版</th>
+<th width="72%">持股明細</th>
+<th width="28%">手機版</th>
 </tr>
 <tr>
-<td valign="top"><img src="docs/img/dashboard.png" alt="電腦版儀表板"></td>
-<td valign="top"><img src="docs/img/phone.png" alt="手機版儀表板"></td>
+<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/holdings-dark.png"><img src="docs/img/holdings-light.png" alt="主力持股明細"></picture></td>
+<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/phone-dark.png"><img src="docs/img/phone-light.png" alt="手機版儀表板"></picture></td>
 </tr>
 </table>
 
