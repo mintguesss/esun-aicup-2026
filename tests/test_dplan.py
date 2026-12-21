@@ -2,17 +2,23 @@ import json
 import math
 from pathlib import Path
 
+import pytest
+
 from agent import dplan
 
 OFF = Path(__file__).resolve().parent.parent / "official"
+# 官方文件(規格、正反例)屬主辦單位,公開版不附;放進 official/ 才會跑這幾個測試
+needs_official = pytest.mark.skipif(not (OFF / "D-Plan_TEAM_042_2026-10-28_正例.json").exists(), reason="official/ 不在公開版")
 
 
+@needs_official
 def test_official_positive_example_passes():
     doc = json.loads((OFF / "D-Plan_TEAM_042_2026-10-28_正例.json").read_text(encoding="utf-8"))
     errs, _ = dplan.check(doc)
     assert errs == []
 
 
+@needs_official
 def test_official_negative_example_is_caught():
     doc = json.loads((OFF / "D-Plan_TEAM_043_2026-10-28_反例.json").read_text(encoding="utf-8"))
     errs, _ = dplan.check(doc)
@@ -51,6 +57,7 @@ def test_active_share_conservative_for_truncated_list():
     assert abs(raw - 0.175) < 1e-9 and abs(norm - 1) < 1e-9
 
 
+@needs_official
 def test_narrate_rejects_invented_numbers():
     from agent import narrate
     doc = json.loads((OFF / "D-Plan_TEAM_042_2026-10-28_正例.json").read_text(encoding="utf-8"))
@@ -60,6 +67,7 @@ def test_narrate_rejects_invented_numbers():
     assert not narrate._valid("太短", ok, 20, 1000)
 
 
+@needs_official
 def test_narrate_rewrite_with_fake_llm(monkeypatch, tmp_path):
     import types
     import anthropic

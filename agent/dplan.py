@@ -642,9 +642,12 @@ def check(doc, dp=None):
     """回傳 (錯誤 list, 警告 list)。錯誤 = 官方會退件或會違規;警告 = 建議看一下。"""
     import jsonschema
     errs, warns = [], []
-    schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
-    for e in jsonschema.Draft202012Validator(schema).iter_errors(doc):
-        errs.append(f"schema:{'/'.join(map(str, e.path))} {e.message}")
+    if SCHEMA.exists():
+        schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+        for e in jsonschema.Draft202012Validator(schema).iter_errors(doc):
+            errs.append(f"schema:{'/'.join(map(str, e.path))} {e.message}")
+    else:   # 官方 schema 屬主辦單位,公開版不附
+        warns.append(f"找不到 {SCHEMA.name},略過 schema 檢核")
     if errs:
         return errs, warns
     ids = {k: [x[f] for x in doc[k]] for k, f in
